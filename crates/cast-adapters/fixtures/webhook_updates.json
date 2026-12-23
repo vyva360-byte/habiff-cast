@@ -1,0 +1,13 @@
+{
+  "description": "Canonical JSON webhook updates for any game. Each entry is one POST body; at_ms is the fixture timestamp.",
+  "match_id": "webhook-match-1",
+  "updates": [
+    {"at_ms": 0, "payload": {"phase": "REGULATION", "clock_seconds": 300, "blue_score": 0, "orange_score": 0}},
+    {"at_ms": 1000, "payload": {"players": [{"name": "Ace", "side": "blue", "score": 120, "boost": 75}, {"name": "Rook", "side": "orange", "score": 95, "boost": 60}]}},
+    {"at_ms": 5000, "payload": {"event": {"kind": "goal", "side": "blue", "player": "Ace", "description": "Opener"}}},
+    {"at_ms": 9000, "payload": {"orange_score": 1, "clock_seconds": 281, "event": {"kind": "goal", "side": "orange", "player": "Rook", "description": "Quick equaliser"}}},
+    {"at_ms": 289000, "payload": {"clock_seconds": 1}},
+    {"at_ms": 290000, "payload": {"overtime_seconds": 0, "event": {"kind": "kickoff", "description": "Overtime kickoff"}}},
+    {"at_ms": 293000, "payload": {"overtime_seconds": 3, "event": {"kind": "goal", "side": "blue", "player": "Ace", "description": "Overtime winner"}}}
+  ]
+}

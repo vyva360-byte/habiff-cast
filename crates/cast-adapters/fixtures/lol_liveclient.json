@@ -1,0 +1,18 @@
+{
+  "activePlayer": {"championName": "Ahri", "level": 14},
+  "gameData": {"gameTime": 742.5, "mapName": "Summoner's Rift", "gameMode": "CLASSIC", "mapNumber": 11},
+  "allPlayers": [
+    {"championName": "Ahri", "riotIdGameName": "MidCarry", "team": "ORDER", "scores": {"kills": 7, "deaths": 1, "assists": 5, "creepScore": 212}},
+    {"championName": "Lee Sin", "riotIdGameName": "JungleKing", "team": "ORDER", "scores": {"kills": 5, "deaths": 2, "assists": 8, "creepScore": 148}},
+    {"championName": "Jinx", "riotIdGameName": "BotDiff", "team": "ORDER", "scores": {"kills": 4, "deaths": 1, "assists": 6, "creepScore": 231}},
+    {"championName": "Darius", "riotIdGameName": "TopDawg", "team": "CHAOS", "scores": {"kills": 6, "deaths": 3, "assists": 2, "creepScore": 198}},
+    {"championName": "Thresh", "riotIdGameName": "HookCity", "team": "CHAOS", "scores": {"kills": 3, "deaths": 4, "assists": 9, "creepScore": 41}},
+    {"championName": "Vi", "riotIdGameName": "PunchFirst", "team": "CHAOS", "scores": {"kills": 2, "deaths": 5, "assists": 4, "creepScore": 132}}
+  ],
+  "events": [
+    {"EventID": 1, "EventName": "GameStart", "EventTime": 0.0},
+    {"EventID": 2, "EventName": "TurretKilled", "EventTime": 380.0},
+    {"EventID": 3, "EventName": "DragonKill", "EventTime": 420.0, "KillerName": "Lee Sin", "DragonType": "Infernal"},
+    {"EventID": 4, "EventName": "DragonKill", "EventTime": 660.0, "KillerName": "Vi", "DragonType": "Cloud"}
+  ]
+}

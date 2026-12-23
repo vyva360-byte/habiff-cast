@@ -1,0 +1,10 @@
+{"at_ms":0,"type":"match_start"}
+{"at_ms":1000,"type":"kickoff"}
+{"at_ms":3000,"type":"players","players":[{"name":"Vex","side":"blue","boost":88,"score":420,"goals":1,"shots":3,"is_supersonic":true},{"name":"Dax","side":"blue","boost":41},{"name":"Nyx","side":"blue","boost":65},{"name":"Kilo","side":"orange","boost":76,"score":310,"goals":1},{"name":"Rook","side":"orange","boost":33},{"name":"Juno","side":"orange","boost":10}]}
+{"at_ms":4000,"type":"statfeed","event":"Shot","side":"blue","player":"Vex"}
+{"at_ms":5000,"type":"statfeed","event":"Save","side":"orange","player":"Rook"}
+{"at_ms":6000,"type":"statfeed","event":"Demo","side":"blue","player":"Dax"}
+{"at_ms":7000,"type":"statfeed","event":"Assist","side":"blue","player":"Nyx"}
+{"at_ms":8000,"type":"statfeed","event":"Goal","side":"blue","player":"Vex","score":{"blue":1,"orange":0}}
+{"at_ms":9000,"type":"players","players":[{"name":"Vex","side":"blue","boost":100,"score":520,"goals":1,"shots":4,"is_supersonic":true},{"name":"Kilo","side":"orange","boost":55}]}
+{"at_ms":60000,"type":"match_end","winner":"blue"}

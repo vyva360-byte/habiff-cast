@@ -1,0 +1,13 @@
+{
+  "description": "Universal Manual Producer command sequence for a custom game (for example Valorant or a fighting game) with no telemetry API.",
+  "match_id": "manual-match-1",
+  "commands": [
+    {"type": "start_clock"},
+    {"type": "add_score", "side": "blue", "points": 1},
+    {"type": "add_score", "side": "orange", "points": 1},
+    {"type": "pause"},
+    {"type": "resume"},
+    {"type": "adjust_clock", "delta_seconds": -60.0},
+    {"type": "emit_event", "kind": "lower_third", "description": "Analyst desk: map one recap", "player": "Vex"}
+  ]
+}

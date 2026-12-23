@@ -1,0 +1,30 @@
+# Rust build output
+/target
+**/target/
+
+# Node
+node_modules/
+**/node_modules/
+apps/desktop/dist/
+apps/overlays/dist/
+apps/desktop/src-tauri/gen/
+
+# Local data and secrets
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+.dev.vars
+*.local
+
+# Bundled third-party sidecars (downloaded at bootstrap, never committed)
+sidecars/*
+!sidecars/README.md
+
+# Test / QA output
+coverage/
+playwright-report/
+test-results/
+reports/
+*.log

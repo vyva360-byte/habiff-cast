@@ -1,0 +1,78 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cast-schema",
+    "crates/cast-adapters",
+    "crates/cast-obs",
+    "crates/cast-audio",
+    "crates/cast-hardware",
+    "crates/cast-bootstrap",
+    "crates/cast-server",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Internal crates
+cast-schema = { path = "crates/cast-schema" }
+cast-adapters = { path = "crates/cast-adapters" }
+cast-obs = { path = "crates/cast-obs" }
+cast-audio = { path = "crates/cast-audio" }
+cast-hardware = { path = "crates/cast-hardware" }
+cast-bootstrap = { path = "crates/cast-bootstrap" }
+cast-server = { path = "crates/cast-server" }
+
+# Shared external crates (keep one version across the workspace)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = "0.8"
+thiserror = "2"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "sync",
+    "time",
+    "net",
+    "signal",
+    "process",
+    "fs",
+    "io-util",
+] }
+tokio-tungstenite = "0.30"
+futures-util = "0.3"
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "cors"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+ed25519-dalek = "2"
+base64 = "0.22"
+hex = "0.4"
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2 = "0.10"
+rand = "0.8"
+parking_lot = "0.12"
+async-trait = "0.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+http = "1"
+bytes = "1"
+tempfile = "3"
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+
+[profile.dev]
+debug = 0
+incremental = false

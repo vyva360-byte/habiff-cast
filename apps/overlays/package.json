@@ -1,0 +1,11 @@
+{
+  "name": "habiff-cast-overlays",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Habiff Cast transparent 1080p/4K OBS Browser Source overlay bundle",
+  "type": "module",
+  "scripts": {
+    "typecheck": "node --check assets/overlay.js && node scripts/validate.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}

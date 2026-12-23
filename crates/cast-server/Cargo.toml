@@ -1,0 +1,28 @@
+[package]
+name = "cast-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Embedded Axum HTTP + WebSocket overlay host and touch director for Habiff Cast"
+
+[dependencies]
+cast-schema = { workspace = true }
+tokio = { workspace = true }
+axum = { workspace = true }
+tower-http = { workspace = true }
+futures-util = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+rand = { workspace = true }
+hex = { workspace = true }
+parking_lot = { workspace = true }
+
+[dev-dependencies]
+reqwest = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
