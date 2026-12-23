@@ -22,6 +22,7 @@ cast-bootstrap = { workspace = true }
 cast-server = { workspace = true }
 cast-audio = { workspace = true }
 cast-hardware = { workspace = true }
+cast-adapters = { workspace = true }
 cast-obs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -15,9 +15,11 @@
 pub mod engine;
 #[cfg(target_os = "windows")]
 pub mod rodio_backend;
+pub mod threaded;
 
 pub use engine::{
     default_backend, effective_gain, is_supported_audio_file, AudioBackend, AudioClip, AudioError,
     PlayReceipt, SimulatedBackend, SoundboardEngine, SoundboardPad, DEFAULT_DUCK_FACTOR,
     DEFAULT_MASTER_VOLUME, MAX_GAIN, MIN_GAIN, SUPPORTED_EXTENSIONS,
 };
+pub use threaded::ThreadedAudioBackend;

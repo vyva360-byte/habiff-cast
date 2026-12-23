@@ -7,6 +7,7 @@
 
 pub mod commands;
 pub mod obs_bridge;
+pub mod runtime;
 
 pub use commands::*;
 pub use obs_bridge::*;
@@ -174,6 +175,10 @@ mod tauri_glue {
             .setup(|app| {
                 use tauri::Manager;
                 let state = app.state::<AppState>().inner().clone();
+                let setup_state = state.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::runtime::start_background_services(setup_state);
+                });
                 let bridge_state = state.clone();
                 tauri::async_runtime::spawn(async move {
                     match commands::start_overlay_bridge(&bridge_state, "127.0.0.1:4880").await {

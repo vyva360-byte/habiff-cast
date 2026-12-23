@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 
-use cast_audio::{SimulatedBackend, SoundboardEngine, SoundboardPad};
+use cast_audio::{SoundboardEngine, SoundboardPad, ThreadedAudioBackend};
 use cast_bootstrap::{DoctorConfig, PreflightDoctor, PreflightReport};
 use cast_hardware::{render_deck_grid, DeckKeyState};
 use cast_schema::db::{CastDb, ReplayClipRecord, SoundboardPadRecord, VdoRoomRecord};
@@ -287,7 +287,7 @@ pub struct CoreState {
     watermark: bool,
     replays: Vec<ReplayItem>,
     events: Vec<BroadcastEvent>,
-    soundboard: SoundboardEngine<SimulatedBackend>,
+    soundboard: SoundboardEngine<ThreadedAudioBackend>,
     doctor_config: DoctorConfig,
     preflight: Option<PreflightReport>,
     vdo_room: Option<VdoRoomView>,
@@ -297,6 +297,8 @@ pub struct CoreState {
     hub: Arc<OverlayHub>,
     /// OBS WebSocket v5 side effects (TAKE stinger, panic, replay buffer).
     obs: Arc<dyn ObsBridge>,
+    /// Last match id seen from each named telemetry adapter.
+    adapter_matches: std::collections::HashMap<String, String>,
 }
 
 /// Cloneable handle shared by every Tauri command.
@@ -443,11 +445,7 @@ impl CoreState {
                 })?;
             }
         }
-        let mut soundboard = SoundboardEngine::new(SimulatedBackend::with_devices(vec![
-            "CABLE Input (VB-Audio Virtual Cable)".to_string(),
-            "OBS Virtual Audio".to_string(),
-            "Default Output".to_string(),
-        ]));
+        let mut soundboard = SoundboardEngine::new(ThreadedAudioBackend::new());
         soundboard
             .load_bank_from_db(&db)
             .map_err(|e| DesktopError::Invalid(e.to_string()))?;
@@ -492,6 +490,7 @@ impl CoreState {
             license,
             hub: Arc::new(OverlayHub::default_demo()),
             obs,
+            adapter_matches: std::collections::HashMap::new(),
         };
         core.sync_hub(start_ms);
         Ok(core)
@@ -1425,6 +1424,137 @@ pub fn license_status(
     let view = evaluate_license(token.as_deref(), &embedded_license_public_key(), now_unix);
     core.license = view;
     Ok(core.snapshot(now_ms()))
+}
+
+// ---------------------------------------------------------------------------
+// Hardware + adapter runtime entry points
+// ---------------------------------------------------------------------------
+
+/// Apply one hardware action to the shared Director command core. This is the
+/// synchronous path used by tests and simple embeds; the desktop runtime uses
+/// the OBS-aware async variants for TAKE/PANIC/replay.
+pub fn dispatch_hardware_action(
+    state: &AppState,
+    action: &cast_hardware::HardwareAction,
+) -> Result<UiSnapshot, DesktopError> {
+    use cast_hardware::HardwareAction;
+    match action {
+        HardwareAction::Take => take_stinger(state),
+        HardwareAction::PreviewMatch { index } => {
+            let match_id = {
+                let core = state.inner.lock();
+                core.snapshot(now_ms()).matches.get(*index).map(|m| m.match_id.clone())
+            };
+            match match_id {
+                Some(id) => load_preview(state, &id),
+                None => Err(DesktopError::Invalid(format!(
+                    "no match at hardware preview index {index}"
+                ))),
+            }
+        }
+        HardwareAction::PanicToggle => panic_standby(state),
+        HardwareAction::ReplayTag => tag_replay(state, None),
+        HardwareAction::Soundboard { pad_id } => {
+            trigger_soundboard(state, pad_id)?;
+            get_snapshot(state)
+        }
+        HardwareAction::MuteMaster => {
+            let mut core = state.inner.lock();
+            let next = if core.soundboard.master_volume() <= 0.0 {
+                0.85
+            } else {
+                0.0
+            };
+            core.soundboard.set_master_volume(next);
+            drop(core);
+            get_snapshot(state)
+        }
+        HardwareAction::RefreshOverlay => {
+            let core = state.inner.lock();
+            core.sync_hub(now_ms());
+            drop(core);
+            get_snapshot(state)
+        }
+    }
+}
+
+/// Resolve a rendered deck key to its action and apply it.
+pub fn dispatch_deck_key(
+    state: &AppState,
+    key: usize,
+) -> Result<Option<UiSnapshot>, DesktopError> {
+    let action = {
+        let core = state.inner.lock();
+        core.hardware_keys().get(key).and_then(|k| k.action.clone())
+    };
+    match action {
+        Some(action) => dispatch_hardware_action(state, &action).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// Merge one adapter message into live Director state. `adapter` is the stable
+/// adapter id (for example `rocket-league-sos`) used to route health updates.
+pub fn apply_adapter_message(state: &AppState, message: cast_adapters::AdapterMessage) {
+    apply_adapter_message_for(state, "unknown", message);
+}
+
+/// Merge output from a named adapter into the same live state and overlay hub.
+pub fn apply_adapter_message_for(
+    state: &AppState,
+    adapter: &str,
+    message: cast_adapters::AdapterMessage,
+) {
+    use cast_adapters::AdapterMessage;
+    let mut core = state.inner.lock();
+    let now = now_ms();
+    match message {
+        AdapterMessage::State(incoming) => {
+            core.adapter_matches
+                .insert(adapter.to_string(), incoming.match_id.clone());
+            if let Some(existing) = core
+                .matches
+                .iter_mut()
+                .find(|m| m.match_id == incoming.match_id)
+            {
+                let mut next = *incoming;
+                // Roster Lock is authoritative: telemetry can update score,
+                // clock, players and heat but can never restore dirty lobby
+                // identity strings.
+                if existing.roster_locked {
+                    next.blue = existing.blue.clone();
+                    next.orange = existing.orange.clone();
+                    next.best_of = existing.best_of;
+                    next.series_blue_wins = existing.series_blue_wins;
+                    next.series_orange_wins = existing.series_orange_wins;
+                    next.roster_locked = true;
+                }
+                *existing = next;
+                let _ = core.db.save_match(existing);
+            } else {
+                let _ = core.db.save_match(&incoming);
+                core.matches.push(*incoming);
+            }
+        }
+        AdapterMessage::Event(event) => {
+            core.push_event(event);
+        }
+        AdapterMessage::Health { health, .. } => {
+            if let Some(match_id) = core.adapter_matches.get(adapter).cloned() {
+                if let Some(existing) = core
+                    .matches
+                    .iter_mut()
+                    .find(|m| m.match_id == match_id)
+                {
+                    if existing.adapter_health != health {
+                        existing.adapter_health = health;
+                        let _ = core.db.save_match(existing);
+                    }
+                }
+            }
+        }
+    }
+    core.sync_hub(now);
 }
 
 // ---------------------------------------------------------------------------
