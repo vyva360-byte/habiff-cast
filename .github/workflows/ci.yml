@@ -46,3 +46,43 @@ jobs:
       # elgato-streamdeck) are target-gated, so the workspace compiles on Linux.
       - name: Verify (license check, cargo test --workspace, typecheck, build, overlays)
         run: pwsh -NoProfile -File scripts/verify-all.ps1
+
+  windows-desktop:
+    name: Windows Tauri shell compile + tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Director frontend (frontendDist)
+        run: pnpm --filter habiff-cast-desktop build
+
+      - name: Check Windows Tauri shell
+        run: cargo check -p habiff-cast-desktop --target x86_64-pc-windows-msvc
+
+      - name: Test shared command core on Windows
+        run: cargo test -p habiff-cast-desktop --target x86_64-pc-windows-msvc
