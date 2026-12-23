@@ -137,6 +137,156 @@ pub fn generate_pin() -> String {
     format!("{:06}", rng.gen_range(0..1_000_000u32))
 }
 
+/// Apply a touch-director command to the demo control-room hub. Returns
+/// `true` when the overlay snapshot changed. TAKE is ignored while PANIC is
+/// active, when no usable preview exists, or when preview is already on program.
+pub async fn apply_touch_command(hub: &OverlayHub, command: TouchCommand) -> bool {
+    use cast_schema::events::{BroadcastEvent, BroadcastEventKind};
+
+    let now = cast_schema::types::now_ms();
+    match command {
+        TouchCommand::Take => {
+            let snapshot = hub.snapshot().await;
+            if snapshot.panic_active {
+                return false;
+            }
+            let (Some(program), Some(preview)) = (
+                snapshot.program_match_id.clone(),
+                snapshot.preview_match_id.clone(),
+            ) else {
+                return false;
+            };
+            let Some(target) = snapshot.matches.iter().find(|m| m.match_id == preview) else {
+                return false;
+            };
+            if preview == program {
+                return false;
+            }
+            let label = format!(
+                "TOUCH TAKE → Program cut to {} vs {} · Overlay WS swapped",
+                target.blue.name, target.orange.name
+            );
+            hub.update(|s| {
+                s.program_match_id = Some(preview.clone());
+                s.preview_match_id = Some(program.clone());
+                s.last_event = Some(
+                    BroadcastEvent::new(preview.clone(), BroadcastEventKind::Custom, now)
+                        .with_description(label.clone())
+                        .with_payload(serde_json::json!({
+                            "macro": "take_stinger",
+                            "target_match_id": preview,
+                            "previous_match_id": program,
+                            "trigger": "manual_producer"
+                        })),
+                );
+            })
+            .await;
+            true
+        }
+        TouchCommand::PanicToggle => {
+            let program = hub
+                .snapshot()
+                .await
+                .program_match_id
+                .unwrap_or_else(|| "broadcast".to_string());
+            hub.update(|s| {
+                s.panic_active = !s.panic_active;
+                let active = s.panic_active;
+                s.last_event = Some(if active {
+                    BroadcastEvent::new(
+                        program.clone(),
+                        BroadcastEventKind::Intermission,
+                        now,
+                    )
+                    .with_description(
+                        "PANIC STANDBY ENGAGED (touch) → OBS forced to Intermission Desk · Host mics preserved",
+                    )
+                    .with_payload(serde_json::json!({ "panic_active": true }))
+                } else {
+                    BroadcastEvent::new(program.clone(), BroadcastEventKind::Custom, now)
+                        .with_description(format!(
+                            "PANIC CLEARED (touch) → Returned to Match {program}"
+                        ))
+                        .with_payload(serde_json::json!({ "panic_active": false }))
+                });
+            })
+            .await;
+            true
+        }
+        TouchCommand::ReplayTag => {
+            let program = hub
+                .snapshot()
+                .await
+                .program_match_id
+                .unwrap_or_else(|| "broadcast".to_string());
+            hub.update(|s| {
+                s.last_event = Some(
+                    BroadcastEvent::new(program.clone(), BroadcastEventKind::ReplayTagged, now)
+                        .with_description(
+                            "REPLAY TAGGED (touch) → 15 s clip marker queued",
+                        ),
+                );
+            })
+            .await;
+            true
+        }
+        TouchCommand::NextLowerThird => {
+            const CHYRONS: [(&str, &str); 3] = [
+                ("HABIFF CAST", "Live from the Director Desk"),
+                ("UP NEXT", "Match 2 — Vanguard vs Solstice"),
+                ("REDZONE", "Heat Score rising — stay tuned"),
+            ];
+            hub.update(|s| {
+                let visible = s.lower_third.as_ref().map(|l| l.visible).unwrap_or(false);
+                if visible {
+                    if let Some(lower) = s.lower_third.as_mut() {
+                        lower.visible = false;
+                    }
+                } else {
+                    let next = s
+                        .lower_third
+                        .as_ref()
+                        .and_then(|lt| CHYRONS.iter().position(|(title, _)| *title == lt.title))
+                        .map(|idx| (idx + 1) % CHYRONS.len())
+                        .unwrap_or(0);
+                    let (title, subtitle) = CHYRONS[next];
+                    s.lower_third =
+                        Some(crate::hub::LowerThird::new(title, subtitle, "#FF8A3D", true));
+                }
+            })
+            .await;
+            true
+        }
+        TouchCommand::PreviewMatch { index } => {
+            let snapshot = hub.snapshot().await;
+            let Some(target) = snapshot.matches.get(index) else {
+                return false;
+            };
+            if snapshot.program_match_id.as_deref() == Some(target.match_id.as_str()) {
+                return false;
+            }
+            let match_id = target.match_id.clone();
+            let label = format!(
+                "PREVIEW LOADED (touch) → Match {match_id} ({} vs {}) · Roster Lock verified",
+                target.blue.name, target.orange.name
+            );
+            hub.update(|s| {
+                s.preview_match_id = Some(match_id.clone());
+                s.last_event = Some(
+                    BroadcastEvent::new(match_id.clone(), BroadcastEventKind::Custom, now)
+                        .with_description(label.clone())
+                        .with_payload(
+                            serde_json::json!({ "macro": "preview_loaded", "match_id": match_id }),
+                        ),
+                );
+            })
+            .await;
+            true
+        }
+        TouchCommand::Sfx { .. } => false,
+    }
+}
+
 /// Bind and start the overlay server in a background task.
 pub async fn start_server(
     config: ServerConfig,

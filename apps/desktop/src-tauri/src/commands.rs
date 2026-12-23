@@ -26,7 +26,7 @@ use cast_schema::{
     verify_license_token, ClockPhase, ClockStateMachine, ClockTransition, LicenseTier, MatchState,
     RosterLockManifest, Side, TeamIdentity,
 };
-use cast_server::{demo_snapshot, generate_pin};
+use cast_server::{demo_snapshot, generate_pin, BroadcastSnapshot, LowerThird, OverlayHub, TouchCommand};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -287,6 +287,9 @@ pub struct CoreState {
     preflight: Option<PreflightReport>,
     vdo_room: Option<VdoRoomView>,
     license: LicenseView,
+    /// Shared with the local overlay + touch server so OBS Browser Sources see
+    /// the same Program / Preview / Panic / score state as the Director UI.
+    hub: Arc<OverlayHub>,
 }
 
 /// Cloneable handle shared by every Tauri command.
@@ -326,6 +329,11 @@ impl AppState {
     /// Access the guarded core (tests and advanced glue only).
     pub fn core(&self) -> parking_lot::MutexGuard<'_, CoreState> {
         self.inner.lock()
+    }
+
+    /// Shared overlay hub (OBS Browser Sources and the touch director read this).
+    pub fn hub(&self) -> Arc<OverlayHub> {
+        self.inner.lock().hub.clone()
     }
 }
 
@@ -433,7 +441,7 @@ impl CoreState {
         }
         events.sort_by_key(|e| e.ts_ms);
 
-        Ok(Self {
+        let mut core = Self {
             db,
             matches,
             program_match_id,
@@ -447,7 +455,10 @@ impl CoreState {
             preflight: None,
             vdo_room: None,
             license,
-        })
+            hub: Arc::new(OverlayHub::default_demo()),
+        };
+        core.sync_hub(start_ms);
+        Ok(core)
     }
 
     fn program_index(&self) -> Option<usize> {
@@ -469,6 +480,28 @@ impl CoreState {
             let drain = self.events.len() - 2_000;
             self.events.drain(0..drain);
         }
+    }
+
+    /// Publish the current Director state to the overlay hub, keeping the
+    /// current lower-third chyron.
+    fn sync_hub(&self, at_ms: i64) {
+        let lower_third = self.hub.snapshot_now().lower_third;
+        self.sync_hub_with(at_ms, lower_third);
+    }
+
+    fn sync_hub_with(&self, at_ms: i64, lower_third: Option<LowerThird>) {
+        self.hub.set_snapshot_now(BroadcastSnapshot {
+            updated_at_ms: at_ms,
+            program_match_id: (!self.program_match_id.is_empty())
+                .then(|| self.program_match_id.clone()),
+            preview_match_id: (!self.preview_match_id.is_empty())
+                .then(|| self.preview_match_id.clone()),
+            panic_active: self.panic_active,
+            watermark: self.watermark,
+            lower_third,
+            last_event: self.events.last().cloned(),
+            matches: self.matches.clone(),
+        });
     }
 
     /// 15-key Stream Deck grid mirroring the heat-sorted RedZone grid order.
@@ -541,6 +574,131 @@ fn pad_view(pad: &SoundboardPad) -> SoundboardPadView {
 // Read commands
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Overlay hub, lower third and touch-director bridge
+// ---------------------------------------------------------------------------
+
+const LOWER_THIRD_CHYRONS: [(&str, &str); 3] = [
+    ("HABIFF CAST", "Live from the Director Desk"),
+    ("UP NEXT", "Match 2 — Vanguard vs Solstice"),
+    ("REDZONE", "Heat Score rising — stay tuned"),
+];
+
+/// Cycle the lower-third chyron on the overlay hub: show the next chyron in
+/// rotation, or hide the visible one.
+pub fn next_lower_third(state: &AppState) -> Result<UiSnapshot, DesktopError> {
+    let mut core = state.inner.lock();
+    let current = core.hub.snapshot_now().lower_third;
+    let next = if current.as_ref().map(|l| l.visible).unwrap_or(false) {
+        current.map(|mut lower| {
+            lower.visible = false;
+            lower
+        })
+    } else {
+        let index = current
+            .as_ref()
+            .and_then(|lt| LOWER_THIRD_CHYRONS.iter().position(|(title, _)| *title == lt.title))
+            .map(|idx| (idx + 1) % LOWER_THIRD_CHYRONS.len())
+            .unwrap_or(0);
+        let (title, subtitle) = LOWER_THIRD_CHYRONS[index];
+        Some(LowerThird::new(title, subtitle, "#FF8A3D", true))
+    };
+    let now = now_ms();
+    core.sync_hub_with(now, next);
+    Ok(core.snapshot(now))
+}
+
+/// Apply a command from the authenticated touch-director WebSocket to the same
+/// Director state and overlay hub used by the desktop UI.
+pub fn apply_touch(state: &AppState, command: TouchCommand) -> Result<UiSnapshot, DesktopError> {
+    match command {
+        TouchCommand::Take => take_stinger(state),
+        TouchCommand::PanicToggle => panic_standby(state),
+        TouchCommand::ReplayTag => tag_replay(state, None),
+        TouchCommand::NextLowerThird => next_lower_third(state),
+        TouchCommand::PreviewMatch { index } => {
+            let match_id = {
+                let core = state.inner.lock();
+                core.hub
+                    .snapshot_now()
+                    .matches
+                    .get(index)
+                    .map(|m| m.match_id.clone())
+            };
+            let Some(match_id) = match_id else {
+                return Err(DesktopError::Invalid(format!(
+                    "no match at preview index {index}"
+                )));
+            };
+            match load_preview(state, &match_id) {
+                Err(DesktopError::AlreadyProgram) => get_snapshot(state),
+                other => other,
+            }
+        }
+        TouchCommand::Sfx { pad_id } => {
+            let mapped = if pad_id == "horn" {
+                "sfx-goal-horn".to_string()
+            } else if pad_id.starts_with("sfx-") {
+                pad_id
+            } else {
+                format!("sfx-{pad_id}")
+            };
+            let _ = trigger_soundboard(state, &mapped)?;
+            get_snapshot(state)
+        }
+    }
+}
+
+/// Running local overlay server bound to the Director's overlay hub.
+pub struct OverlayBridge {
+    pub addr: std::net::SocketAddr,
+    pub pin: String,
+    handle: cast_server::ServerHandle,
+}
+
+impl OverlayBridge {
+    /// URL for the OBS Browser Source scorebug overlay.
+    pub fn overlay_url(&self) -> String {
+        format!("http://{}/overlay/scorebug", self.addr)
+    }
+
+    /// PIN-protected touch director URL for LAN / Tailscale tablets.
+    pub fn touch_url(&self) -> String {
+        format!("http://{}/touch", self.addr)
+    }
+
+    /// Forward authenticated touch commands into the Director state until the
+    /// server stops.
+    pub async fn pump(mut self, state: AppState) {
+        while let Some(command) = self.handle.commands().recv().await {
+            let _ = apply_touch(&state, command);
+        }
+    }
+}
+
+/// Bind the overlay server on `bind_addr` (for example `127.0.0.1:4880`) using
+/// the Director's shared hub, so TAKE / Preview / Panic / goals reach every
+/// OBS Browser Source and touch controller.
+pub async fn start_overlay_bridge(
+    state: &AppState,
+    bind_addr: &str,
+) -> Result<OverlayBridge, DesktopError> {
+    let hub = state.hub();
+    let handle = cast_server::start_server(
+        cast_server::ServerConfig {
+            bind_addr: bind_addr.to_string(),
+            touch_pin: None,
+            overlay_dir: None,
+        },
+        hub,
+    )
+    .await
+    .map_err(|e| DesktopError::Invalid(format!("overlay server: {e}")))?;
+    let addr = handle.local_addr();
+    let pin = handle.pin().to_string();
+    Ok(OverlayBridge { addr, pin, handle })
+}
+
 pub fn get_snapshot(state: &AppState) -> Result<UiSnapshot, DesktopError> {
     let core = state.inner.lock();
     Ok(core.snapshot(now_ms()))
@@ -591,6 +749,7 @@ pub fn load_preview(state: &AppState, match_id: &str) -> Result<UiSnapshot, Desk
             ))
             .with_payload(json!({ "macro": "preview_loaded", "match_id": match_id })),
     );
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -628,6 +787,7 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
                 "trigger": "manual_producer"
             })),
     );
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -661,6 +821,7 @@ pub fn panic_standby(state: &AppState) -> Result<UiSnapshot, DesktopError> {
         .with_payload(json!({ "panic_active": false }))
     };
     core.push_event(event);
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -728,6 +889,7 @@ pub fn add_goal(state: &AppState, side: Side) -> Result<UiSnapshot, DesktopError
     };
     let _ = core.db.save_match(&updated);
     core.push_event(event);
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -774,6 +936,7 @@ pub fn simulate_overtime(state: &AppState) -> Result<UiSnapshot, DesktopError> {
     };
     let _ = core.db.save_match(&updated);
     core.push_event(event);
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -820,6 +983,7 @@ pub fn advance_clock(state: &AppState, delta_seconds: f64) -> Result<UiSnapshot,
     for event in events {
         core.push_event(event);
     }
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -880,6 +1044,7 @@ pub fn tag_replay(state: &AppState, duration_secs: Option<f64>) -> Result<UiSnap
             "r2_key": file_path
         })),
     );
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -944,6 +1109,7 @@ pub fn lock_roster(
     core.db.save_roster_lock(&manifest)?;
     core.db.save_match(&updated)?;
     core.push_event(event);
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
@@ -1004,6 +1170,7 @@ pub fn generate_vdo_room(
         created_at_ms: now,
     })?;
     core.vdo_room = Some(view);
+    core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 

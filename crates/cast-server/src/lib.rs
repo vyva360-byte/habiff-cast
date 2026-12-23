@@ -10,6 +10,6 @@ pub mod server;
 
 pub use hub::{demo_snapshot, BroadcastSnapshot, LowerThird, OverlayHub};
 pub use server::{
-    generate_pin, start_server, ServerConfig, ServerError, ServerHandle, TouchCommand,
-    DEFAULT_BIND_ADDR, OVERLAY_NAMES,
+    apply_touch_command, generate_pin, start_server, ServerConfig, ServerError, ServerHandle,
+    TouchCommand, DEFAULT_BIND_ADDR, OVERLAY_NAMES,
 };

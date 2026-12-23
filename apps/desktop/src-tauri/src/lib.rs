@@ -169,6 +169,26 @@ mod tauri_glue {
     pub fn run() {
         tauri::Builder::default()
             .manage(AppState::new())
+            .setup(|app| {
+                use tauri::Manager;
+                let state = app.state::<AppState>().inner().clone();
+                let bridge_state = state.clone();
+                tauri::async_runtime::spawn(async move {
+                    match commands::start_overlay_bridge(&bridge_state, "127.0.0.1:4880").await {
+                        Ok(bridge) => {
+                            println!(
+                                "CAST_SERVER_LISTENING {} PIN={} TOUCH={}",
+                                bridge.overlay_url(),
+                                bridge.pin,
+                                bridge.touch_url()
+                            );
+                            bridge.pump(bridge_state).await;
+                        }
+                        Err(error) => eprintln!("overlay server bridge failed: {error}"),
+                    }
+                });
+                Ok(())
+            })
             .invoke_handler(tauri::generate_handler![
                 get_snapshot,
                 load_preview,

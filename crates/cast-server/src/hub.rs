@@ -7,7 +7,8 @@ use cast_schema::{
     PlayerTelemetry, Side, TeamIdentity,
 };
 use serde::{Deserialize, Serialize};
-use tokio::sync::{broadcast, RwLock};
+use parking_lot::RwLock;
+use tokio::sync::broadcast;
 
 /// Animated lower-third chyron triggered from the Director UI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,12 +110,17 @@ impl OverlayHub {
     }
 
     pub async fn snapshot(&self) -> BroadcastSnapshot {
-        self.snapshot.read().await.clone()
+        self.snapshot_now()
+    }
+
+    /// Synchronous snapshot read (used by the synchronous Director command core).
+    pub fn snapshot_now(&self) -> BroadcastSnapshot {
+        self.snapshot.read().clone()
     }
 
     /// Current snapshot serialized as a single JSON frame.
     pub async fn frame_json(&self) -> String {
-        let snapshot = self.snapshot.read().await;
+        let snapshot = self.snapshot.read();
         serde_json::to_string(&*snapshot).unwrap_or_else(|_| "{}".to_string())
     }
 
@@ -128,10 +134,15 @@ impl OverlayHub {
     }
 
     /// Replace the snapshot, stamp `updated_at_ms`, and broadcast it.
-    pub async fn set_snapshot(&self, mut snapshot: BroadcastSnapshot) -> BroadcastSnapshot {
+    pub async fn set_snapshot(&self, snapshot: BroadcastSnapshot) -> BroadcastSnapshot {
+        self.set_snapshot_now(snapshot)
+    }
+
+    /// Synchronous replace (stamp + broadcast), for synchronous command cores.
+    pub fn set_snapshot_now(&self, mut snapshot: BroadcastSnapshot) -> BroadcastSnapshot {
         snapshot.updated_at_ms = now_ms();
         let frame = serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".to_string());
-        *self.snapshot.write().await = snapshot.clone();
+        *self.snapshot.write() = snapshot.clone();
         let _ = self.frames.send(frame);
         snapshot
     }
@@ -141,7 +152,7 @@ impl OverlayHub {
     where
         F: FnOnce(&mut BroadcastSnapshot),
     {
-        let mut guard = self.snapshot.write().await;
+        let mut guard = self.snapshot.write();
         mutate(&mut guard);
         guard.updated_at_ms = now_ms();
         let snapshot = guard.clone();

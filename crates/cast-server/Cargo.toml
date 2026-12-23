@@ -17,6 +17,7 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 rand = { workspace = true }
 hex = { workspace = true }
+parking_lot = { workspace = true }
 
 [dev-dependencies]
 reqwest = { workspace = true }

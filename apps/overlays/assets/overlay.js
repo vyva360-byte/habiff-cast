@@ -296,9 +296,7 @@ function renderTicker(snapshot) {
   if (!track) return;
   const items = sorted.map((m) => {
     const level = heatLevel(m);
-    const clock = m.clock?.phase === 'OVERTIME_COUNTUP'
-      ? fmtClock(m.clock)
-      : fmtClock(m.clock);
+    const clock = fmtClock(m.clock);
     return `<span class="ticker-item">
       <span class="t-game">${esc(gameLabel(m.game))}</span>
       <span class="t-name">${esc(m.blue.name)}</span>
