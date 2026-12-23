@@ -1,0 +1,22 @@
+[package]
+name = "cast-hardware"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Stream Deck HID, MIDI and Bitfocus Companion control bridge for Habiff Cast"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+futures-util = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+elgato-streamdeck = "0.14"
+image = "0.25"
+midir = "0.11"
+
+[lints]
+workspace = true

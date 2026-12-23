@@ -1,0 +1,25 @@
+{
+  "league_id": "habiff-league",
+  "season_id": "season-1",
+  "match_id": "rl-match-1",
+  "blue": {
+    "id": "team-obsidian",
+    "name": "Obsidian",
+    "tag": "OBS",
+    "primary_color": "#38BDF8",
+    "secondary_color": "#0C0C0F",
+    "logo_url": "https://assets.habiff.si/cast/logos/obsidian.png"
+  },
+  "orange": {
+    "id": "team-apex-nova",
+    "name": "Apex Nova",
+    "tag": "APX",
+    "primary_color": "#FF8A3D",
+    "secondary_color": "#0C0C0F",
+    "logo_url": null
+  },
+  "best_of": 5,
+  "series_blue_wins": 2,
+  "series_orange_wins": 0,
+  "locked_at_ms": 1000
+}

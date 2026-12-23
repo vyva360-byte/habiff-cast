@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1" />
+<title>Habiff Cast — Intermission Desk</title>
+<link rel="stylesheet" href="assets/overlay.css" />
+</head>
+<body data-overlay="intermission">
+<div id="app" class="overlay-stage intermission-root" data-testid="intermission">
+  <div class="intermission-backdrop"></div>
+  <div class="desk">
+    <div class="desk-main">
+      <div class="desk-eyebrow"><span class="dot"></span>STANDBY / INTERMISSION ACTIVE</div>
+      <div class="desk-title">HABIFF LEAGUE NETWORK <span class="accent">· BACK IN 60s</span></div>
+      <div class="desk-sub" id="deskSub">Host Desk Mics: LIVE (Global Bus) · Desktop Exposure: BLOCKED</div>
+      <div class="desk-chips">
+        <span class="chip live">● HOST DESK: 3 ACTIVE (VDO.NINJA)</span>
+        <span class="chip">ROSTER LOCK · VERIFIED</span>
+        <span class="chip">MULTI-MATCH REDZONE · LIVE</span>
+      </div>
+    </div>
+    <div class="desk-panel">
+      <div class="panel-label">Live Series Scoreboard</div>
+      <div id="seriesBoard"></div>
+      <div class="panel-label" style="margin-top:20px;">Upcoming</div>
+      <div class="schedule" id="schedule"></div>
+      <div class="sponsor-slot"><span>SPONSOR SLOT</span><strong>POWERED BY HABIFF.SI</strong></div>
+    </div>
+  </div>
+  <div class="watermark" id="watermark">CAST BY HABIFF.SI</div>
+</div>
+<script type="module" src="assets/overlay.js"></script>
+</body>
+</html>

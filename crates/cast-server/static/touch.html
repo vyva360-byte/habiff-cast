@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Habiff Cast — Touch Director</title>
+<style>
+  :root {
+    --bg-void: #010207; --bg-surface: #0C0C0F; --bg-elevated: #12141C; --bg-hover: #191C27;
+    --border-subtle: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.16);
+    --solar: #FF8A3D; --solar-bright: #FFA366; --green: #22C55E; --red: #EF4444; --amber: #F59E0B;
+    --text-primary: #F4F6FA; --text-secondary: #9BA3B5; --text-muted: #667085;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg-void); color: var(--text-primary); font-family: var(--sans); }
+  body { display: flex; flex-direction: column; min-height: 100vh; background-image: radial-gradient(circle at 12% 0%, rgba(255,138,61,.14), transparent 40%), radial-gradient(circle at 90% 100%, rgba(56,189,248,.08), transparent 40%); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .orb { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #FFD2A6, #FF8A3D 48%, #B94808); box-shadow: 0 0 18px rgba(255,138,61,.5); }
+  .brand small { display: block; font-family: var(--mono); font-size: 10px; color: var(--solar); letter-spacing: .14em; font-weight: 600; }
+  .status { font-family: var(--mono); font-size: 11px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-secondary); background: var(--bg-surface); }
+  .status.live { color: #86EFAC; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+  .status.err { color: #FCA5A5; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.14); }
+  main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  #login { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  #login h1 { margin: 0; font-size: 20px; }
+  #login p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+  .pin-row { display: flex; gap: 10px; }
+  input[type="password"], input[type="tel"] { flex: 1; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px; font-family: var(--mono); font-size: 24px; letter-spacing: .35em; text-align: center; outline: none; }
+  input:focus { border-color: var(--solar); }
+  button { font-family: var(--sans); font-weight: 700; cursor: pointer; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); padding: 14px 16px; font-size: 14px; transition: transform .06s ease, background .15s ease, border-color .15s ease; }
+  button:active { transform: scale(.97); }
+  .btn-solar { background: var(--solar); color: #150700; border-color: var(--solar); }
+  .btn-danger { background: rgba(239,68,68,.18); color: #FCA5A5; border-color: rgba(239,68,68,.5); }
+  .btn-green { background: rgba(34,197,94,.16); color: #86EFAC; border-color: rgba(34,197,94,.45); }
+  #pad { display: none; flex-direction: column; gap: 14px; }
+  #pad.ready { display: flex; }
+  .take { padding: 28px 16px; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; background: linear-gradient(100deg, #FF8A3D, #FF5A1F); color: #150700; border: none; box-shadow: 0 16px 40px rgba(255,138,61,.28); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .pad-btn { padding: 20px 12px; font-size: 15px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pad-btn small { font-family: var(--mono); font-size: 10px; color: var(--text-muted); letter-spacing: .12em; font-weight: 600; }
+  .section-label { font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: var(--text-muted); text-transform: uppercase; margin: 4px 2px -4px; }
+  .log { font-family: var(--mono); font-size: 11px; color: var(--text-secondary); background: #050609; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; max-height: 120px; overflow-y: auto; }
+  .log div + div { margin-top: 3px; }
+  @media (max-width: 420px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="orb"></span><div>Habiff Cast<small>TOUCH DIRECTOR</small></div></div>
+  <span class="status" id="status">LOCKED</span>
+</header>
+<main>
+  <section id="login">
+    <h1>Enter Director PIN</h1>
+    <p>Shown in the desktop app and the local overlay host log. 6 digits.</p>
+    <div class="pin-row">
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="6-digit PIN" />
+      <button class="btn-solar" id="connectBtn">Connect</button>
+    </div>
+    <div class="log" id="loginLog"><div>Touch director protects Preview/Take with one-tap Panic Standby.</div></div>
+  </section>
+
+  <section id="pad">
+    <button class="take" data-action="take">⚡ Take to Program</button>
+    <div class="grid">
+      <button class="pad-btn btn-danger" data-action="panic_toggle">🛑 Panic / Standby<small>ATOMIC CUT</small></button>
+      <button class="pad-btn btn-green" data-action="replay_tag">🎬 Tag Replay<small>15s CLIP</small></button>
+    </div>
+    <div class="section-label">Preview Match</div>
+    <div class="grid-3">
+      <button class="pad-btn" data-action="preview_match" data-index="0">M1<small>OBS vs APX</small></button>
+      <button class="pad-btn" data-action="preview_match" data-index="1">M2<small>VNG vs SLX</small></button>
+      <button class="pad-btn" data-action="preview_match" data-index="2">M3<small>KIN vs FRB</small></button>
+      <button class="pad-btn" data-action="preview_match" data-index="3">M4<small>D20 vs CHM</small></button>
+      <button class="pad-btn" data-action="next_lower_third">LOWER 3RD<small>NEXT CHYRON</small></button>
+      <button class="pad-btn" data-action="sfx" data-pad-id="horn">SFX HORN<small>GLOBAL BUS</small></button>
+    </div>
+    <div class="grid">
+      <button class="pad-btn" data-action="sfx" data-pad-id="whoosh">🔊 RedZone Whip<small>GLOBAL BUS</small></button>
+      <button class="pad-btn" id="disconnectBtn">Disconnect</button>
+    </div>
+    <div class="log" id="log"><div>Ready.</div></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let socket = null;
+  let token = null;
+  const log = (msg) => {
+    const target = socket ? $('log') : $('loginLog');
+    const line = document.createElement('div');
+    line.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${msg}`;
+    target.prepend(line);
+    while (target.childElementCount > 40) target.lastElementChild.remove();
+  };
+  const setStatus = (text, cls) => {
+    const el = $('status');
+    el.textContent = text;
+    el.className = 'status' + (cls ? ` ${cls}` : '');
+  };
+
+  async function connect() {
+    const pin = $('pin').value.trim();
+    if (!/^\d{6}$/.test(pin)) { log('Enter a 6-digit PIN.'); return; }
+    setStatus('AUTHENTICATING');
+    try {
+      const res = await fetch('/touch/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        log(res.status === 429 ? 'Locked out. Wait 60 seconds.' : 'Wrong PIN.');
+        setStatus('LOCKED', 'err');
+        return;
+      }
+      token = body.token;
+      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+      socket = new WebSocket(`${proto}://${window.location.host}/ws/touch?token=${encodeURIComponent(token)}`);
+      socket.addEventListener('open', () => {
+        $('login').style.display = 'none';
+        $('pad').classList.add('ready');
+        setStatus('CONNECTED', 'live');
+        log('Touch director connected.');
+      });
+      socket.addEventListener('message', (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'ack') log(`ACK ${msg.command.type || msg.command.action || ''}`);
+          else if (msg.type === 'error') log(`ERROR ${msg.message}`);
+          else if (msg.type === 'welcome') log('Pad ready.');
+        } catch { /* ignore */ }
+      });
+      socket.addEventListener('close', () => {
+        socket = null;
+        setStatus('DISCONNECTED', 'err');
+        log('Disconnected.');
+      });
+    } catch (err) {
+      log(`Connection failed: ${err.message}`);
+      setStatus('ERROR', 'err');
+    }
+  }
+
+  function send(payload) {
+    if (!socket || socket.readyState !== 1) { log('Not connected.'); return; }
+    socket.send(JSON.stringify(payload));
+  }
+
+  $('connectBtn').addEventListener('click', connect);
+  $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') connect(); });
+  $('disconnectBtn').addEventListener('click', () => { if (socket) socket.close(); });
+  document.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const payload = { type: 'command', action: btn.dataset.action };
+      if (btn.dataset.index !== undefined) payload.index = Number(btn.dataset.index);
+      if (btn.dataset.padId !== undefined) payload.pad_id = btn.dataset.padId;
+      send(payload);
+      if (btn.dataset.action !== 'preview_match') log(`SENT ${btn.dataset.action}`);
+      else log(`SENT preview_match #${Number(btn.dataset.index) + 1}`);
+    });
+  });
+})();
+</script>
+</body>
+</html>

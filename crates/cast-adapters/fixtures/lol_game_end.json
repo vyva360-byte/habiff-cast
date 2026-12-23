@@ -1,0 +1,17 @@
+{
+  "gameData": {"gameTime": 1802.4, "mapName": "Summoner's Rift", "gameMode": "CLASSIC", "mapNumber": 11},
+  "allPlayers": [
+    {"championName": "Ahri", "team": "ORDER", "scores": {"kills": 12, "deaths": 2, "assists": 9}},
+    {"championName": "Lee Sin", "team": "ORDER", "scores": {"kills": 8, "deaths": 3, "assists": 12}},
+    {"championName": "Jinx", "team": "ORDER", "scores": {"kills": 11, "deaths": 2, "assists": 10}},
+    {"championName": "Darius", "team": "CHAOS", "scores": {"kills": 6, "deaths": 7, "assists": 3}},
+    {"championName": "Thresh", "team": "CHAOS", "scores": {"kills": 3, "deaths": 8, "assists": 8}},
+    {"championName": "Vi", "team": "CHAOS", "scores": {"kills": 4, "deaths": 9, "assists": 5}}
+  ],
+  "events": [
+    {"EventID": 1, "EventName": "GameStart", "EventTime": 0.0},
+    {"EventID": 2, "EventName": "DragonKill", "EventTime": 420.0, "KillerName": "Lee Sin"},
+    {"EventID": 41, "EventName": "BaronKill", "EventTime": 1510.0, "KillerName": "Lee Sin"},
+    {"EventID": 42, "EventName": "GameEnd", "EventTime": 1802.4, "WinningTeam": "Order"}
+  ]
+}

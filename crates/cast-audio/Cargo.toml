@@ -1,0 +1,22 @@
+[package]
+name = "cast-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Low-latency soundboard playback engine for Habiff Cast"
+
+[dependencies]
+cast-schema = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rodio = "0.20"
+cpal = "0.15"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

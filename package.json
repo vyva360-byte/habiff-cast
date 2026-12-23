@@ -1,0 +1,16 @@
+{
+  "name": "habiff-cast",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HABIFF CAST — open-core esports broadcast engine (Rust desktop core + local overlay host)",
+  "license": "MIT OR Apache-2.0",
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "@tailwindcss/oxide", "@tauri-apps/cli"]
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "smoke:overlays": "node scripts/smoke-overlays.mjs"
+  }
+}

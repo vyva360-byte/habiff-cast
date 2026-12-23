@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #010207;
+  --color-obsidian: #0A0A0A;
+  --color-surface: #0C0C0F;
+  --color-elevated: #12141C;
+  --color-hover: #191C27;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
+  --color-solar: #FF8A3D;
+  --color-solar-bright: #FFA366;
+  --color-tally-preview: #22C55E;
+  --color-tally-program: #EF4444;
+  --color-heat: #F59E0B;
+  --color-ink: #F4F6FA;
+  --color-ink-dim: #9BA3B5;
+  --color-ink-muted: #667085;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 138, 61, 0.09), transparent 38%),
+      radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.06), transparent 34%),
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 46px 46px, 46px 46px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  button {
+    font-family: inherit;
+  }
+  input,
+  select {
+    color-scheme: dark;
+  }
+}
+
+@keyframes pulse-ot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.animate-pulse-ot {
+  animation: pulse-ot 1s ease-in-out infinite;
+}
+
+@keyframes stinger-sweep {
+  0% {
+    transform: translateX(-28%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(28%);
+    opacity: 1;
+  }
+}
+.animate-stinger {
+  animation: stinger-sweep 0.3s ease-out both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-rise {
+  animation: rise-in 0.22s ease-out both;
+}

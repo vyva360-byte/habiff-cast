@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1" />
+<title>Habiff Cast — Scorebug</title>
+<link rel="stylesheet" href="assets/overlay.css" />
+</head>
+<body data-overlay="scorebug">
+<div id="app" class="overlay-stage scorebug-root" data-testid="scorebug">
+  <div class="scorebug-wrap">
+    <div class="scorebug">
+      <div class="team team-blue" id="blueTeam">
+        <span class="team-stripe"></span>
+        <img class="team-logo" id="blueLogo" alt="" />
+        <div class="team-text">
+          <span class="team-tag" id="blueTag">OBS</span>
+          <span class="team-name" id="blueName">OBSIDIAN</span>
+        </div>
+        <span class="team-score" id="blueScore">3</span>
+      </div>
+      <div class="clock-box" id="clockBox">
+        <span class="clock-time" id="clockText">2:18</span>
+        <span class="clock-phase" id="phaseChip">REGULATION</span>
+      </div>
+      <div class="team team-orange" id="orangeTeam">
+        <span class="team-stripe"></span>
+        <img class="team-logo" id="orangeLogo" alt="" />
+        <div class="team-text">
+          <span class="team-tag" id="orangeTag">APX</span>
+          <span class="team-name" id="orangeName">APEX NOVA</span>
+        </div>
+        <span class="team-score" id="orangeScore">1</span>
+      </div>
+      <div class="series-strip">
+        <span id="seriesText">BO5 · SERIES 2-0</span>
+        <span class="sep">•</span>
+        <span id="sourceText">SRT://OBSERVER-01</span>
+        <span class="lock-badge" id="lockBadge">ROSTER LOCKED</span>
+      </div>
+    </div>
+    <div class="boost-row" id="boostRow"></div>
+  </div>
+
+  <div class="goal-banner" id="goalBanner"><span id="goalPlayer"></span><span id="goalTeam">GOAL</span></div>
+
+  <div class="panic-layer">
+    <div class="panic-card">
+      <div class="panic-eyebrow">STANDBY / INTERMISSION ACTIVE</div>
+      <div class="panic-title">HABIFF LEAGUE NETWORK · BACK IN 60s</div>
+      <div class="panic-sub">Host Desk Mics: LIVE (Global Bus) · Desktop Exposure: BLOCKED</div>
+    </div>
+  </div>
+
+  <div class="watermark" id="watermark">CAST BY HABIFF.SI</div>
+</div>
+<script type="module" src="assets/overlay.js"></script>
+</body>
+</html>
