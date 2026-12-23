@@ -424,9 +424,11 @@ impl GenericWebhookAdapter {
                 requests: request_tx,
             });
         let http_tx = tx.clone();
-        let http = axum::serve(listener, router).with_graceful_shutdown(async move {
-            let _ = http_tx.closed().await;
-        });
+        let http = std::future::IntoFuture::into_future(
+            axum::serve(listener, router).with_graceful_shutdown(async move {
+                let _ = http_tx.closed().await;
+            }),
+        );
         tokio::pin!(http);
         let mut ticker = tokio::time::interval(std::time::Duration::from_millis(100));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
