@@ -176,15 +176,18 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
 - Playwright is optional for `scripts/smoke-overlays.mjs`: when not installed
   the script runs HTTP + WebSocket checks only.
 - On the Linux build VM the workspace tests, overlay HTTP+WebSocket smoke
-  check, chaos-QA quick run and browser Director UI build pass. The Windows
-  Tauri shell, real OBS WebSocket, Stream Deck HID/MIDI and real audio output
-  are Windows-targeted and were not run on that VM.
+  check, full 30-minute chaos QA and browser Director UI build pass. The
+  Windows Tauri shell is compiled and tested on a dedicated Windows MSVC lane
+  and packaged as MSI + NSIS with Tauri updater signatures. Real OBS, Stream
+  Deck HID/MIDI and real audio output remain Windows-hardware acceptance items
+  and are not exercised by the automated suite.
 - In the Tauri shell the Director command core shares one `OverlayHub` with the
   local overlay + touch server (`127.0.0.1:4880`) and applies authenticated
   touch commands to the same state, so TAKE / Preview / Panic / goals update
-  every OBS Browser Source. OBS scene and stinger macro execution lives in
-  `cast-obs` (`ObsController`, covered by transport-level tests) and is not yet
-  invoked from the Tauri shell.
+  every OBS Browser Source. TAKE, PANIC and replay tagging are bridged to
+  `cast-obs`: the Tauri command path invokes the OBS v5 take macro, Panic
+  Standby / restore and `SaveReplayBufferWithTag`, while local state remains
+  usable if OBS is offline.
 
 ## Licensing
 
