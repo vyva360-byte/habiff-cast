@@ -642,7 +642,7 @@ const LOWER_THIRD_CHYRONS: [(&str, &str); 3] = [
 /// Cycle the lower-third chyron on the overlay hub: show the next chyron in
 /// rotation, or hide the visible one.
 pub fn next_lower_third(state: &AppState) -> Result<UiSnapshot, DesktopError> {
-    let mut core = state.inner.lock();
+    let core = state.inner.lock();
     let current = core.hub.snapshot_now().lower_third;
     let next = if current.as_ref().map(|l| l.visible).unwrap_or(false) {
         current.map(|mut lower| {
@@ -1515,6 +1515,21 @@ pub async fn dispatch_hardware_action_with_obs(
     }
 }
 
+/// Resolve a rendered deck key to its action and apply it.
+pub fn dispatch_deck_key(
+    state: &AppState,
+    key: usize,
+) -> Result<Option<UiSnapshot>, DesktopError> {
+    let action = {
+        let core = state.inner.lock();
+        core.hardware_keys().get(key).and_then(|k| k.action.clone())
+    };
+    match action {
+        Some(action) => dispatch_hardware_action(state, &action).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// Resolve a rendered deck key to its action and apply it through the
 /// OBS-aware runtime path.
 pub async fn dispatch_deck_key_with_obs(
@@ -1552,32 +1567,29 @@ pub fn apply_adapter_message_for(
         AdapterMessage::State(incoming) => {
             core.adapter_matches
                 .insert(adapter.to_string(), incoming.match_id.clone());
-            if let Some(saved) = core
+            let mut next = (*incoming).clone();
+            let position = core
                 .matches
-                .iter_mut()
-                .find(|m| m.match_id == incoming.match_id)
-                .map(|existing| {
-                    let mut next = *incoming;
-                    // Roster Lock is authoritative: telemetry can update score,
-                    // clock, players and heat but can never restore dirty lobby
-                    // identity strings.
-                    if existing.roster_locked {
-                        next.blue = existing.blue.clone();
-                        next.orange = existing.orange.clone();
-                        next.best_of = existing.best_of;
-                        next.series_blue_wins = existing.series_blue_wins;
-                        next.series_orange_wins = existing.series_orange_wins;
-                        next.roster_locked = true;
-                    }
-                    *existing = next.clone();
-                    next
-                })
-            {
-                let _ = core.db.save_match(&saved);
+                .iter()
+                .position(|m| m.match_id == next.match_id);
+            if let Some(index) = position {
+                let existing = &mut core.matches[index];
+                // Roster Lock is authoritative: telemetry can update score,
+                // clock, players and heat but can never restore dirty lobby
+                // identity strings.
+                if existing.roster_locked {
+                    next.blue = existing.blue.clone();
+                    next.orange = existing.orange.clone();
+                    next.best_of = existing.best_of;
+                    next.series_blue_wins = existing.series_blue_wins;
+                    next.series_orange_wins = existing.series_orange_wins;
+                    next.roster_locked = true;
+                }
+                *existing = next.clone();
             } else {
-                let _ = core.db.save_match(&incoming);
-                core.matches.push(*incoming);
+                core.matches.push(next.clone());
             }
+            let _ = core.db.save_match(&next);
         }
         AdapterMessage::Event(event) => {
             core.push_event(event);

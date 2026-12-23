@@ -30,20 +30,20 @@ pub fn dispatch_hardware_action(
     commands::dispatch_hardware_action(state, action)
 }
 
+/// Resolve a rendered deck key and apply its action synchronously.
+pub fn dispatch_deck_key(
+    state: &AppState,
+    key: usize,
+) -> Result<Option<UiSnapshot>, commands::DesktopError> {
+    commands::dispatch_deck_key(state, key)
+}
+
 /// Apply a hardware action through the same OBS-aware paths as the Director UI.
 pub async fn dispatch_hardware_action_with_obs(
     state: &AppState,
     action: &HardwareAction,
 ) -> Result<UiSnapshot, commands::DesktopError> {
     commands::dispatch_hardware_action_with_obs(state, action).await
-}
-
-/// Resolve a deck key index to the same action the UI shows.
-pub fn dispatch_deck_key(
-    state: &AppState,
-    key: usize,
-) -> Result<Option<UiSnapshot>, commands::DesktopError> {
-    commands::dispatch_deck_key(state, key)
 }
 
 fn spawn_adapter<A>(mut adapter: A, state: AppState)
@@ -122,8 +122,7 @@ pub fn apply_adapter_message_for(state: &AppState, adapter: &str, message: Adapt
 }
 
 fn companion_snapshot(state: &AppState) -> cast_hardware::CompanionState {
-    let core = state.core();
-    let snap = core.hub.snapshot_now();
+    let snap = state.hub().snapshot_now();
     let mut ordered = snap.matches.clone();
     ordered.sort_by(|a, b| b.heat.score.cmp(&a.heat.score));
     cast_hardware::CompanionState {
