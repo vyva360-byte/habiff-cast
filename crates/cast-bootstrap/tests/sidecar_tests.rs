@@ -98,6 +98,20 @@ async fn sidecar_health_check_uses_tcp_port() {
     assert!(health[0].healthy, "health port {port} accepts connections");
 
     drop(listener);
+    // Closing the listener does not guarantee the port refuses a connect on
+    // the very next instruction (TIME_WAIT / scheduler timing). Poll until
+    // the kernel actually stops accepting connections, then assert.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        let health = supervisor.health_check_all().await;
+        if !health[0].healthy {
+            break;
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let health = supervisor.health_check_all().await;
     assert!(health[0].running, "process is still running");
     assert!(!health[0].healthy, "health port is closed");
