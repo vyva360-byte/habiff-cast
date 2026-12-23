@@ -33,6 +33,7 @@ tokio = { workspace = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
 
 [dev-dependencies]
 ed25519-dalek = { workspace = true }

@@ -339,7 +339,7 @@ impl AppState {
             Some(path) => CastDb::open(path)?,
             None => CastDb::open_in_memory()?,
         };
-        let core = CoreState::from_db(db, now_ms(), config, obs)?;
+        let core = CoreState::from_db(db, now_ms(), config, obs.clone())?;
         Ok(Self {
             inner: Arc::new(Mutex::new(core)),
             obs,

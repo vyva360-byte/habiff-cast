@@ -170,6 +170,7 @@ mod tauri_glue {
 
     pub fn run() {
         tauri::Builder::default()
+            .plugin(tauri_plugin_updater::Builder::new().build())
             .manage(AppState::new())
             .setup(|app| {
                 use tauri::Manager;
