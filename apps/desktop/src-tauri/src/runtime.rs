@@ -7,12 +7,30 @@ use cast_adapters::{
     AdapterMessage, Cs2GsiAdapter, Cs2GsiConfig, GameAdapter, GenericWebhookAdapter, LolConfig,
     LolLiveAdapter, RocketLeagueSosAdapter, SosConfig, WebhookConfig,
 };
+use std::future::Future;
+
 use cast_hardware::HardwareAction;
 use cast_schema::types::now_ms;
 
 use crate::commands::{self, AppState, UiSnapshot};
 
 const TELEMETRY_BUFFER: usize = 512;
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn spawn_background<F>(future: F)
+where
+    F: Future<Output = ()> + Send + 'static,
+{
+    tauri::async_runtime::spawn(future);
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn spawn_background<F>(future: F)
+where
+    F: Future<Output = ()> + Send + 'static,
+{
+    tokio::spawn(future);
+}
 
 /// Start optional telemetry adapters and hardware bridges for the desktop.
 pub fn start_background_services(state: AppState) {
@@ -51,12 +69,12 @@ where
     A: GameAdapter + 'static,
 {
     let name = adapter.name().to_string();
-    tauri::async_runtime::spawn(async move {
+    spawn_background(async move {
         let (adapter_tx, mut adapter_rx) =
             tokio::sync::mpsc::channel::<AdapterMessage>(TELEMETRY_BUFFER);
         let consumer = state.clone();
         let consumer_name = name.clone();
-        tauri::async_runtime::spawn(async move {
+        spawn_background(async move {
             while let Some(message) = adapter_rx.recv().await {
                 apply_adapter_message_for(&consumer, &consumer_name, message);
             }
@@ -143,7 +161,7 @@ fn companion_snapshot(state: &AppState) -> cast_hardware::CompanionState {
 
 fn start_companion_bridge(state: AppState) {
     use cast_hardware::{start_companion, CompanionConfig, CompanionState};
-    tauri::async_runtime::spawn(async move {
+    spawn_background(async move {
         match start_companion(CompanionConfig::default(), CompanionState::default()).await {
             Ok(mut handle) => {
                 let addr = handle.local_addr();
@@ -186,7 +204,7 @@ fn start_midi_bridge(state: AppState) {
                 return;
             }
         };
-        tauri::async_runtime::spawn(async move {
+        spawn_background(async move {
             let _keep_alive = connection;
             while let Some(event) = rx.recv().await {
                 if let Some(action) = mapper.map(&event) {
@@ -241,7 +259,7 @@ fn start_stream_deck_bridge(state: AppState) {
                                     continue;
                                 }
                                 let state = state.clone();
-                                tauri::async_runtime::spawn(async move {
+                                spawn_background(async move {
                                     let _ =
                                         commands::dispatch_deck_key_with_obs(&state, key).await;
                                 });
