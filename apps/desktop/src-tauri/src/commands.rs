@@ -2028,6 +2028,17 @@ mod tests {
             .unwrap();
         assert_eq!(replayed.replays.len(), 1);
 
+        let blocked_deck_take = dispatch_deck_key_with_obs(&state, 12).await;
+        assert!(matches!(
+            blocked_deck_take,
+            Err(DesktopError::PanicActive)
+        ));
+
+        let cleared = dispatch_hardware_action_with_obs(&state, &HardwareAction::PanicToggle)
+            .await
+            .unwrap();
+        assert!(!cleared.panic_active);
+
         let deck_take = dispatch_deck_key_with_obs(&state, 12)
             .await
             .unwrap();
