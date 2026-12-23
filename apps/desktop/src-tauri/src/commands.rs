@@ -336,12 +336,21 @@ impl AppState {
         doctor_config: Option<DoctorConfig>,
         obs: Arc<dyn ObsBridge>,
     ) -> Result<Self, DesktopError> {
+        Self::new_with_obs_and_audio(db_path, doctor_config, obs, ThreadedAudioBackend::new())
+    }
+
+    fn new_with_obs_and_audio(
+        db_path: Option<&str>,
+        doctor_config: Option<DoctorConfig>,
+        obs: Arc<dyn ObsBridge>,
+        audio: ThreadedAudioBackend,
+    ) -> Result<Self, DesktopError> {
         let config = doctor_config.unwrap_or_default();
         let db = match db_path {
             Some(path) => CastDb::open(path)?,
             None => CastDb::open_in_memory()?,
         };
-        let core = CoreState::from_db(db, now_ms(), config, obs.clone())?;
+        let core = CoreState::from_db_with_audio(db, now_ms(), config, obs.clone(), audio)?;
         Ok(Self {
             inner: Arc::new(Mutex::new(core)),
             obs,
@@ -404,6 +413,16 @@ impl CoreState {
         doctor_config: DoctorConfig,
         obs: Arc<dyn ObsBridge>,
     ) -> Result<Self, DesktopError> {
+        Self::from_db_with_audio(db, start_ms, doctor_config, obs, ThreadedAudioBackend::new())
+    }
+
+    fn from_db_with_audio(
+        db: CastDb,
+        start_ms: i64,
+        doctor_config: DoctorConfig,
+        obs: Arc<dyn ObsBridge>,
+        audio: ThreadedAudioBackend,
+    ) -> Result<Self, DesktopError> {
         let existing = db.list_matches()?;
         let (matches, program_match_id, preview_match_id, watermark, license) = if !existing.is_empty() {
             let program = existing[0].match_id.clone();
@@ -445,7 +464,7 @@ impl CoreState {
                 })?;
             }
         }
-        let mut soundboard = SoundboardEngine::new(ThreadedAudioBackend::new());
+        let mut soundboard = SoundboardEngine::new(audio);
         soundboard
             .load_bank_from_db(&db)
             .map_err(|e| DesktopError::Invalid(e.to_string()))?;
@@ -1478,8 +1497,27 @@ pub fn dispatch_hardware_action(
     }
 }
 
-/// Resolve a rendered deck key to its action and apply it.
-pub fn dispatch_deck_key(
+/// Async hardware entry point used by the desktop runtime. TAKE, PANIC and
+/// replay go through the same OBS-aware commands as the Director UI.
+pub async fn dispatch_hardware_action_with_obs(
+    state: &AppState,
+    action: &cast_hardware::HardwareAction,
+) -> Result<UiSnapshot, DesktopError> {
+    use cast_hardware::HardwareAction;
+    match action {
+        HardwareAction::Take => take_stinger_with_obs(state).await,
+        HardwareAction::PanicToggle => panic_standby_with_obs(state).await,
+        HardwareAction::ReplayTag => tag_replay_with_obs(state, None).await,
+        HardwareAction::PreviewMatch { .. }
+        | HardwareAction::Soundboard { .. }
+        | HardwareAction::MuteMaster
+        | HardwareAction::RefreshOverlay => dispatch_hardware_action(state, action),
+    }
+}
+
+/// Resolve a rendered deck key to its action and apply it through the
+/// OBS-aware runtime path.
+pub async fn dispatch_deck_key_with_obs(
     state: &AppState,
     key: usize,
 ) -> Result<Option<UiSnapshot>, DesktopError> {
@@ -1488,7 +1526,9 @@ pub fn dispatch_deck_key(
         core.hardware_keys().get(key).and_then(|k| k.action.clone())
     };
     match action {
-        Some(action) => dispatch_hardware_action(state, &action).map(Some),
+        Some(action) => dispatch_hardware_action_with_obs(state, &action)
+            .await
+            .map(Some),
         None => Ok(None),
     }
 }
@@ -1512,25 +1552,28 @@ pub fn apply_adapter_message_for(
         AdapterMessage::State(incoming) => {
             core.adapter_matches
                 .insert(adapter.to_string(), incoming.match_id.clone());
-            if let Some(existing) = core
+            if let Some(saved) = core
                 .matches
                 .iter_mut()
                 .find(|m| m.match_id == incoming.match_id)
+                .map(|existing| {
+                    let mut next = *incoming;
+                    // Roster Lock is authoritative: telemetry can update score,
+                    // clock, players and heat but can never restore dirty lobby
+                    // identity strings.
+                    if existing.roster_locked {
+                        next.blue = existing.blue.clone();
+                        next.orange = existing.orange.clone();
+                        next.best_of = existing.best_of;
+                        next.series_blue_wins = existing.series_blue_wins;
+                        next.series_orange_wins = existing.series_orange_wins;
+                        next.roster_locked = true;
+                    }
+                    *existing = next.clone();
+                    next
+                })
             {
-                let mut next = *incoming;
-                // Roster Lock is authoritative: telemetry can update score,
-                // clock, players and heat but can never restore dirty lobby
-                // identity strings.
-                if existing.roster_locked {
-                    next.blue = existing.blue.clone();
-                    next.orange = existing.orange.clone();
-                    next.best_of = existing.best_of;
-                    next.series_blue_wins = existing.series_blue_wins;
-                    next.series_orange_wins = existing.series_orange_wins;
-                    next.roster_locked = true;
-                }
-                *existing = next;
-                let _ = core.db.save_match(existing);
+                let _ = core.db.save_match(&saved);
             } else {
                 let _ = core.db.save_match(&incoming);
                 core.matches.push(*incoming);
@@ -1539,17 +1582,30 @@ pub fn apply_adapter_message_for(
         AdapterMessage::Event(event) => {
             core.push_event(event);
         }
-        AdapterMessage::Health { health, .. } => {
-            if let Some(match_id) = core.adapter_matches.get(adapter).cloned() {
-                if let Some(existing) = core
+        AdapterMessage::Health {
+            adapter: message_adapter,
+            health,
+        } => {
+            let route = if core.adapter_matches.contains_key(&message_adapter) {
+                message_adapter.as_str()
+            } else {
+                adapter
+            };
+            if let Some(match_id) = core.adapter_matches.get(route).cloned() {
+                let saved = core
                     .matches
                     .iter_mut()
                     .find(|m| m.match_id == match_id)
-                {
-                    if existing.adapter_health != health {
-                        existing.adapter_health = health;
-                        let _ = core.db.save_match(existing);
-                    }
+                    .and_then(|existing| {
+                        if existing.adapter_health != health {
+                            existing.adapter_health = health;
+                            Some(existing.clone())
+                        } else {
+                            None
+                        }
+                    });
+                if let Some(saved) = saved {
+                    let _ = core.db.save_match(&saved);
                 }
             }
         }
@@ -1565,8 +1621,9 @@ pub fn apply_adapter_message_for(
 mod tests {
     use super::*;
     use cast_bootstrap::CheckStatus;
-    use cast_hardware::TallyColor;
+    use cast_hardware::{HardwareAction, TallyColor};
     use cast_schema::license::{sign_claims, LicenseClaims};
+    use cast_schema::AdapterHealth;
 
     fn test_doctor_config(root: &Path) -> DoctorConfig {
         DoctorConfig {
@@ -1588,7 +1645,13 @@ mod tests {
     }
 
     fn test_state(root: &Path) -> AppState {
-        AppState::new_with(None, Some(test_doctor_config(root))).unwrap()
+        AppState::new_with_obs_and_audio(
+            None,
+            Some(test_doctor_config(root)),
+            Arc::new(crate::obs_bridge::MockObsBridge::new()),
+            ThreadedAudioBackend::simulated(),
+        )
+        .unwrap()
     }
 
     fn team(id: &str, name: &str, tag: &str) -> TeamIdentity {
@@ -1840,6 +1903,140 @@ mod tests {
         );
         invalid.series_blue_wins = 3;
         assert!(matches!(lock_roster(&state, invalid), Err(DesktopError::Invalid(_))));
+    }
+
+    #[test]
+    fn adapter_ingestion_preserves_roster_lock_and_routes_health_by_embedded_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("adapter-ingestion.db");
+        let db_str = db_path.to_string_lossy().to_string();
+        let state = AppState::new_with_obs_and_audio(
+            Some(&db_str),
+            Some(test_doctor_config(dir.path())),
+            Arc::new(crate::obs_bridge::MockObsBridge::new()),
+            ThreadedAudioBackend::simulated(),
+        )
+        .unwrap();
+        let manifest = RosterLockManifest::new(
+            "league-habiff",
+            "season-1",
+            "m1",
+            team("t-lock-blue", "Locked Blue", "lkb"),
+            team("t-lock-orange", "Locked Orange", "lko"),
+            5,
+            now_ms(),
+        );
+        lock_roster(&state, manifest).unwrap();
+
+        let mut dirty = {
+            let core = state.core();
+            core.matches
+                .iter()
+                .find(|m| m.match_id == "m1")
+                .unwrap()
+                .clone()
+        };
+        dirty.blue = team("dirty-blue", "Dirty Lobby Blue", "dlb");
+        dirty.orange = team("dirty-orange", "Dirty Lobby Orange", "dlo");
+        dirty.blue_score = 4;
+        dirty.orange_score = 2;
+        dirty.best_of = 1;
+        dirty.roster_locked = false;
+        dirty.clock.remaining_ms = 12_345;
+        apply_adapter_message_for(
+            &state,
+            "generic-webhook",
+            cast_adapters::AdapterMessage::State(Box::new(dirty)),
+        );
+        apply_adapter_message_for(
+            &state,
+            "generic-webhook",
+            cast_adapters::AdapterMessage::health("generic-webhook", AdapterHealth::Degraded),
+        );
+        apply_adapter_message_for(
+            &state,
+            "generic-webhook",
+            cast_adapters::AdapterMessage::Event(
+                BroadcastEvent::new("m1", BroadcastEventKind::Goal, now_ms())
+                    .with_side(Side::Blue)
+                    .with_player("Ace")
+                    .with_replay_tag(true),
+            ),
+        );
+
+        let snap = get_snapshot(&state).unwrap();
+        let m1 = snap.matches.iter().find(|m| m.match_id == "m1").unwrap();
+        assert_eq!(m1.blue.name, "Locked Blue");
+        assert_eq!(m1.orange.name, "Locked Orange");
+        assert_eq!(m1.best_of, 5);
+        assert_eq!(m1.blue_score, 4);
+        assert_eq!(m1.orange_score, 2);
+        assert_eq!(m1.clock.remaining_ms, 12_345);
+        assert_eq!(m1.adapter_health, AdapterHealth::Degraded);
+        assert!(m1.roster_locked);
+        assert!(snap.events.iter().any(|event| {
+            event.kind == BroadcastEventKind::Goal
+                && event.player.as_deref() == Some("Ace")
+                && event.match_id == "m1"
+        }));
+
+        let core = state.core();
+        let stored = core.db.load_match("m1").unwrap().unwrap();
+        assert_eq!(stored.blue.name, "Locked Blue");
+        assert_eq!(stored.orange.name, "Locked Orange");
+        assert_eq!(stored.blue_score, 4);
+        assert_eq!(stored.adapter_health, AdapterHealth::Degraded);
+    }
+
+    #[tokio::test]
+    async fn hardware_actions_use_obs_for_take_panic_and_replay() {
+        let dir = tempfile::tempdir().unwrap();
+        let obs = Arc::new(crate::obs_bridge::MockObsBridge::new());
+        let state = AppState::new_with_obs_and_audio(
+            None,
+            Some(test_doctor_config(dir.path())),
+            obs.clone(),
+            ThreadedAudioBackend::simulated(),
+        )
+        .unwrap();
+
+        let taken = dispatch_hardware_action_with_obs(&state, &HardwareAction::Take)
+            .await
+            .unwrap();
+        assert_eq!(taken.program_match_id, "m2");
+        assert_eq!(taken.preview_match_id, "m1");
+
+        let panicked = dispatch_hardware_action_with_obs(&state, &HardwareAction::PanicToggle)
+            .await
+            .unwrap();
+        assert!(panicked.panic_active);
+
+        let replayed = dispatch_hardware_action_with_obs(&state, &HardwareAction::ReplayTag)
+            .await
+            .unwrap();
+        assert_eq!(replayed.replays.len(), 1);
+
+        let deck_take = dispatch_deck_key_with_obs(&state, 12)
+            .await
+            .unwrap();
+        assert!(deck_take.is_some());
+
+        let calls = obs.calls();
+        assert!(calls.iter().any(|call| call.starts_with("take:")));
+        assert!(calls.iter().any(|call| call.starts_with("panic:on")));
+        assert!(
+            calls
+                .iter()
+                .any(|call| call == "replay:m2:replay_tagged:"),
+            "calls were {calls:?}"
+        );
+        assert!(
+            calls
+                .iter()
+                .filter(|call| call.starts_with("take:"))
+                .count()
+                >= 2
+        );
     }
 
     #[test]

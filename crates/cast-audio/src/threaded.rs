@@ -29,11 +29,26 @@ pub struct ThreadedAudioBackend {
 
 impl ThreadedAudioBackend {
     pub fn new() -> Self {
+        Self::with_factory(crate::engine::default_backend)
+    }
+
+    /// Build a real threaded worker backed by the deterministic simulated
+    /// backend. Used by tests without audio hardware or media files.
+    pub fn simulated() -> Self {
+        Self::with_factory(|| -> Box<dyn AudioBackend> {
+            Box::new(crate::engine::SimulatedBackend::new())
+        })
+    }
+
+    fn with_factory<F>(factory: F) -> Self
+    where
+        F: FnOnce() -> Box<dyn AudioBackend> + Send + 'static,
+    {
         let (tx, rx) = mpsc::channel::<AudioCommand>();
         let worker = thread::Builder::new()
             .name("habiff-cast-audio".to_string())
             .spawn(move || {
-                let mut backend = crate::engine::default_backend();
+                let mut backend = factory();
                 while let Ok(command) = rx.recv() {
                     match command {
                         AudioCommand::Play(clip, reply) => {
@@ -183,6 +198,28 @@ mod tests {
     }
 
     #[test]
+    fn threaded_simulated_backend_runs_commands_without_a_device_file() {
+        let mut backend = ThreadedAudioBackend::simulated();
+        let receipt = backend
+            .play(&AudioClip {
+                pad_id: "p1".into(),
+                label: "Test".into(),
+                file_path: "sfx/test.wav".into(),
+                gain: 1.0,
+            })
+            .unwrap();
+        assert_eq!(receipt.pad_id, "p1");
+        assert_eq!(receipt.device.as_deref(), Some("Simulated Output 1"));
+        assert!((receipt.effective_gain - 0.85).abs() < 1e-4);
+        assert_eq!(
+            backend.current_device().as_deref(),
+            Some("Simulated Output 1")
+        );
+        backend.stop_all().unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires a physical audio output device and sfx/test.wav; live audio is unverified"]
     fn threaded_backend_plays_stops_and_lists_devices() {
         let mut backend = ThreadedAudioBackend::new();
         let devices = backend.list_output_devices();

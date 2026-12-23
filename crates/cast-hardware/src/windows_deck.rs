@@ -2,8 +2,10 @@
 //!
 //! Keys are painted with solid tally colors (Program red, Preview green,
 //! flashing amber for RedZone heat alerts). Text labels are rendered by the
-//! Companion / Director UI; this driver handles the hardware tally lights.
+//! Companion / Director UI; this driver handles the hardware tally lights and
+//! exposes a shared device handle for the input reader.
 
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use elgato_streamdeck::{list_devices, new_hidapi, StreamDeck};
@@ -31,11 +33,7 @@ pub fn tally_image(hex_color: &str, lit: bool) -> DynamicImage {
     } else {
         (r / 4, g / 4, b / 4)
     };
-    let image = RgbaImage::from_pixel(
-        KEY_IMAGE_SIZE,
-        KEY_IMAGE_SIZE,
-        Rgba([r, g, b, 255]),
-    );
+    let image = RgbaImage::from_pixel(KEY_IMAGE_SIZE, KEY_IMAGE_SIZE, Rgba([r, g, b, 255]));
     DynamicImage::ImageRgba8(image)
 }
 
@@ -53,7 +51,7 @@ pub fn parse_hex_rgb(hex_color: &str) -> Option<[u8; 3]> {
 
 /// Elgato Stream Deck HID driver for a single connected device.
 pub struct StreamDeckHidDriver {
-    device: StreamDeck,
+    device: Arc<StreamDeck>,
     kind_name: String,
     serial: String,
     last_keys: Vec<DeckKeyState>,
@@ -72,7 +70,7 @@ impl StreamDeckHidDriver {
             .map_err(|e| HardwareError::Device(e.to_string()))?;
         let _ = device.set_brightness(80);
         Ok(Self {
-            device,
+            device: Arc::new(device),
             kind_name: format!("{kind:?}"),
             serial,
             last_keys: Vec::new(),
@@ -85,6 +83,18 @@ impl StreamDeckHidDriver {
 
     pub fn kind_name(&self) -> &str {
         &self.kind_name
+    }
+
+    /// Shared device handle used to read button state.
+    pub fn device_arc(&self) -> Arc<StreamDeck> {
+        self.device.clone()
+    }
+
+    /// Flush buffered key images to the device.
+    pub fn flush(&self) -> Result<(), HardwareError> {
+        self.device
+            .flush()
+            .map_err(|e| HardwareError::Device(e.to_string()))
     }
 
     /// Paint tally colors for every key. Flashing keys alternate between the

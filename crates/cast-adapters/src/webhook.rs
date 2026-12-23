@@ -9,8 +9,13 @@ use cast_schema::{
     AdapterHealth, BroadcastEvent, BroadcastEventKind, ClockPhase, ClockStateMachine, GameKind,
     MatchState, RosterLockManifest,
 };
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
 use serde_json::{json, Value};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::adapter::{AdapterError, AdapterMessage, GameAdapter};
 use crate::common::{
@@ -20,6 +25,9 @@ use crate::common::{
 use crate::common::{health_change, mutate_clock};
 
 const ADAPTER_NAME: &str = "generic-webhook";
+
+/// Loopback address used by the desktop generic webhook receiver.
+pub const WEBHOOK_DEFAULT_BIND: &str = "127.0.0.1:49702";
 
 /// Configuration for [`GenericWebhookAdapter`].
 #[derive(Debug, Clone)]
@@ -31,6 +39,48 @@ pub struct WebhookConfig {
     pub best_of: u8,
     pub regulation_seconds: u32,
     pub stale_after_ms: i64,
+    /// Loopback HTTP receiver address (`POST /webhook`).
+    pub bind_addr: String,
+}
+
+type WebhookReply = oneshot::Sender<Result<usize, String>>;
+type WebhookRequest = (String, WebhookReply);
+
+#[derive(Clone)]
+struct WebhookHttpState {
+    requests: mpsc::Sender<WebhookRequest>,
+}
+
+async fn health_handler() -> Json<Value> {
+    Json(json!({ "ok": true, "adapter": ADAPTER_NAME }))
+}
+
+async fn webhook_handler(State(state): State<WebhookHttpState>, body: String) -> Response {
+    let (reply_tx, reply_rx) = oneshot::channel();
+    if state.requests.send((body, reply_tx)).await.is_err() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false, "error": "adapter stopped" })),
+        )
+            .into_response();
+    }
+    match reply_rx.await {
+        Ok(Ok(message_count)) => (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "messages": message_count })),
+        )
+            .into_response(),
+        Ok(Err(error)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": error })),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false, "error": "adapter did not acknowledge update" })),
+        )
+            .into_response(),
+    }
 }
 
 impl Default for WebhookConfig {
@@ -43,6 +93,7 @@ impl Default for WebhookConfig {
             best_of: 5,
             regulation_seconds: 300,
             stale_after_ms: 3_000,
+            bind_addr: WEBHOOK_DEFAULT_BIND.to_string(),
         }
     }
 }
@@ -50,6 +101,11 @@ impl Default for WebhookConfig {
 impl WebhookConfig {
     pub fn with_roster_lock(mut self, lock: RosterLockManifest) -> Self {
         self.roster_lock = Some(lock);
+        self
+    }
+
+    pub fn with_bind_addr(mut self, addr: impl Into<String>) -> Self {
+        self.bind_addr = addr.into();
         self
     }
 }
@@ -347,17 +403,67 @@ impl GameAdapter for GenericWebhookAdapter {
     }
 
     async fn run(&mut self, tx: mpsc::Sender<AdapterMessage>) -> Result<(), AdapterError> {
+        let listener = tokio::net::TcpListener::bind(&self.config.bind_addr).await?;
+        self.run_on(listener, tx).await
+    }
+}
+
+impl GenericWebhookAdapter {
+    /// Serve the webhook receiver on an existing listener. This is used by
+    /// both the desktop runtime and the HTTP integration tests.
+    pub async fn run_on(
+        &mut self,
+        listener: tokio::net::TcpListener,
+        tx: mpsc::Sender<AdapterMessage>,
+    ) -> Result<(), AdapterError> {
+        let (request_tx, mut request_rx) = mpsc::channel::<WebhookRequest>(64);
+        let router = Router::new()
+            .route("/health", get(health_handler))
+            .route("/webhook", post(webhook_handler))
+            .with_state(WebhookHttpState {
+                requests: request_tx,
+            });
+        let http_tx = tx.clone();
+        let http = axum::serve(listener, router).with_graceful_shutdown(async move {
+            let _ = http_tx.closed().await;
+        });
+        tokio::pin!(http);
         let mut ticker = tokio::time::interval(std::time::Duration::from_millis(100));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
-            ticker.tick().await;
-            if tx.is_closed() {
-                return Ok(());
-            }
-            let msgs = self.tick(wall_clock_ms());
-            for m in msgs {
-                if tx.send(m).await.is_err() {
-                    return Ok(());
+            tokio::select! {
+                result = &mut http => {
+                    return result.map_err(|e| AdapterError::Transport(e.to_string()));
+                }
+                _ = ticker.tick() => {
+                    if tx.is_closed() {
+                        return Ok(());
+                    }
+                    for message in self.tick(wall_clock_ms()) {
+                        if tx.send(message).await.is_err() {
+                            return Ok(());
+                        }
+                    }
+                }
+                request = request_rx.recv() => {
+                    let Some((payload, reply)) = request else {
+                        return Ok(());
+                    };
+                    let result = self.handle_update(&payload, wall_clock_ms());
+                    match result {
+                        Ok(messages) => {
+                            let count = messages.len();
+                            for message in messages {
+                                if tx.send(message).await.is_err() {
+                                    return Ok(());
+                                }
+                            }
+                            let _ = reply.send(Ok(count));
+                        }
+                        Err(error) => {
+                            let _ = reply.send(Err(error.to_string()));
+                        }
+                    }
                 }
             }
         }
@@ -401,6 +507,67 @@ mod tests {
         assert!(adapter.handle_update(r#"{"match_id":"other"}"#, 0).is_err());
         assert!(adapter.handle_update(r#"[1,2,3]"#, 0).is_err());
         assert!(adapter.handle_update(r#"{"phase":"BOGUS"}"#, 0).is_err());
+    }
+
+    #[tokio::test]
+    async fn loopback_http_receiver_acknowledges_and_emits_updates() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind loopback listener");
+        let addr = listener.local_addr().unwrap();
+        let mut adapter = GenericWebhookAdapter::new(WebhookConfig::default());
+        let (tx, mut rx) = mpsc::channel(32);
+        let task = tokio::spawn(async move { adapter.run_on(listener, tx).await });
+
+        let client = reqwest::Client::new();
+        let health = client
+            .get(format!("http://{addr}/health"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(health.status(), StatusCode::OK);
+
+        let response = client
+            .post(format!("http://{addr}/webhook"))
+            .json(&json!({
+                "phase": "REGULATION",
+                "clock_seconds": 240,
+                "blue_score": 2,
+                "orange_score": 1,
+                "event": {"kind": "goal", "side": "blue", "player": "Ace"}
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: Value = response.json().await.unwrap();
+        assert_eq!(body["ok"], true);
+        assert!(body["messages"].as_u64().unwrap() >= 2);
+
+        let mut saw_state = false;
+        let mut saw_goal = false;
+        for _ in 0..8 {
+            match tokio::time::timeout(std::time::Duration::from_secs(2), rx.recv())
+                .await
+                .unwrap()
+            {
+                Some(AdapterMessage::State(state)) => {
+                    saw_state |= state.blue_score == 2 && state.orange_score == 1;
+                }
+                Some(AdapterMessage::Event(event)) => {
+                    saw_goal |= event.kind == BroadcastEventKind::Goal
+                        && event.player.as_deref() == Some("Ace");
+                }
+                Some(_) => {}
+                None => break,
+            }
+            if saw_state && saw_goal {
+                break;
+            }
+        }
+        assert!(saw_state, "HTTP update should emit canonical match state");
+        assert!(saw_goal, "HTTP update should emit a canonical goal event");
+        task.abort();
     }
 
     #[test]

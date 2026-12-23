@@ -273,12 +273,21 @@ impl AudioBackend for SimulatedBackend {
 }
 
 /// Soundboard engine: bank management, master volume, ducking and triggers.
-#[derive(Debug)]
 pub struct SoundboardEngine<B: AudioBackend> {
     backend: B,
     pads: Vec<SoundboardPad>,
     master_volume: f32,
     duck_enabled: bool,
+}
+
+impl<B: AudioBackend> std::fmt::Debug for SoundboardEngine<B> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SoundboardEngine")
+            .field("pads", &self.pads)
+            .field("master_volume", &self.master_volume)
+            .field("duck_enabled", &self.duck_enabled)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<B: AudioBackend> SoundboardEngine<B> {

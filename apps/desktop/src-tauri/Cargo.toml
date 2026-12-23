@@ -35,6 +35,9 @@ tokio = { workspace = true }
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tauri = { version = "2", features = [] }
 
+[target.'cfg(target_os = "windows")'.dependencies]
+elgato-streamdeck = "0.14"
+
 [dev-dependencies]
 ed25519-dalek = { workspace = true }
 tempfile = { workspace = true }
