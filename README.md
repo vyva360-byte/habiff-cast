@@ -178,9 +178,9 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
 - On the Linux build VM the workspace tests, overlay HTTP+WebSocket smoke
   check, full 30-minute chaos QA and browser Director UI build pass. The
   Windows Tauri shell is compiled and tested on a dedicated Windows MSVC lane
-  and packaged as MSI + NSIS with Tauri updater signatures. Real OBS, Stream
-  Deck HID/MIDI and real audio output remain Windows-hardware acceptance items
-  and are not exercised by the automated suite.
+  and packaged as MSI + NSIS installers. Real OBS, Stream Deck HID/MIDI and
+  real audio output remain Windows-hardware acceptance items and are not
+  exercised by the automated suite.
 - In the Tauri shell the Director command core shares one `OverlayHub` with the
   local overlay + touch server (`127.0.0.1:4880`) and applies authenticated
   touch commands to the same state, so TAKE / Preview / Panic / goals update
