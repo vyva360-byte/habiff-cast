@@ -4,6 +4,7 @@
 # and runs the HTTP+WS overlay smoke test. Cross-platform PowerShell 7.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+param([switch]$RequirePlaywright)
 $server = $null
 $logDir = [System.IO.Path]::GetTempPath()
 $port = if ($env:CAST_VERIFY_PORT) { [int]$env:CAST_VERIFY_PORT } else { 4880 }
@@ -49,7 +50,7 @@ try {
         throw "cast-server did not become healthy at $url. stderr: $errText"
     }
 
-    node scripts/smoke-overlays.mjs --url "http://127.0.0.1:$port"
+    node scripts/smoke-overlays.mjs --url "http://127.0.0.1:$port" $(if ($RequirePlaywright) { '--require-playwright' })
     if ($LASTEXITCODE -ne 0) { throw 'overlay smoke test failed' }
 
     Write-Host 'VERIFY_SERVER_OK'

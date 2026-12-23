@@ -6,7 +6,8 @@
 // 2. WebSocket check: /ws/overlay sends a JSON BroadcastSnapshot.
 // 3. Optional Playwright check: renders /overlay/scorebug?demo=1 and
 //    /overlay/ticker?demo=1 and saves screenshots under apps/overlays/smoke/.
-//    Skipped (not failed) when Playwright is not installed.
+//    Skipped (not failed) when Playwright is not installed unless
+//    --require-playwright / HABIFF_REQUIRE_PLAYWRIGHT=1 is set.
 
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,6 +23,8 @@ function argValue(flag, fallback) {
 }
 
 const baseUrl = argValue('--url', 'http://127.0.0.1:4880').replace(/\/+$/, '');
+const requirePlaywright =
+  args.includes('--require-playwright') || process.env.HABIFF_REQUIRE_PLAYWRIGHT === '1';
 const wsUrl = baseUrl.replace(/^http/i, 'ws') + '/ws/overlay';
 
 const results = [];
@@ -118,30 +121,55 @@ async function main() {
   // Optional Playwright browser render check.
   let playwright = null;
   try {
-    playwright = await import('playwright');
-  } catch {
-    console.log('playwright not installed - HTTP+WS checks only');
+    const moduleName = process.env.HABIFF_PLAYWRIGHT_MODULE || 'playwright';
+    playwright = await import(moduleName);
+    check('Playwright module is available', true, moduleName);
+  } catch (error) {
+    if (requirePlaywright) {
+      check('Playwright module is available', false, error.message);
+    } else {
+      console.log('playwright not installed - HTTP+WS checks only');
+    }
   }
   if (playwright) {
+    let browser = null;
     try {
-      const browser = await playwright.chromium.launch();
+      browser = await playwright.chromium.launch({ headless: true });
       const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       const smokeDir = join(appRoot, 'apps', 'overlays', 'smoke');
       mkdirSync(smokeDir, { recursive: true });
 
       await page.goto(`${baseUrl}/overlay/scorebug?demo=1`, { waitUntil: 'load' });
       await page.waitForFunction(() => document.querySelector('#blueName')?.textContent === 'OBSIDIAN', null, { timeout: 5000 });
-      await page.screenshot({ path: join(smokeDir, 'scorebug.png') });
+      const scorebugPath = join(smokeDir, 'scorebug.png');
+      await page.screenshot({ path: scorebugPath, fullPage: true });
       check('Playwright renders /overlay/scorebug', true, 'saved apps/overlays/smoke/scorebug.png');
 
       await page.goto(`${baseUrl}/overlay/ticker?demo=1`, { waitUntil: 'load' });
       await page.waitForFunction(() => document.querySelectorAll('#tickerTrack .ticker-item').length >= 4, null, { timeout: 5000 });
-      await page.screenshot({ path: join(smokeDir, 'ticker.png') });
+      const tickerPath = join(smokeDir, 'ticker.png');
+      await page.screenshot({ path: tickerPath, fullPage: true });
       check('Playwright renders /overlay/ticker', true, 'saved apps/overlays/smoke/ticker.png');
 
-      await browser.close();
+      const intermission = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await intermission.goto(`${baseUrl}/overlay/intermission?demo=1`, { waitUntil: 'load' });
+      await intermission.waitForFunction(() => document.body?.textContent?.includes('INTERMISSION'), null, { timeout: 5000 });
+      await intermission.screenshot({ path: join(smokeDir, 'intermission.png'), fullPage: true });
+      check('Playwright renders /overlay/intermission', true, 'saved apps/overlays/smoke/intermission.png');
+
+      const lowerThird = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await lowerThird.goto(`${baseUrl}/overlay/lower-third?demo=1`, { waitUntil: 'load' });
+      await lowerThird.waitForFunction(() => document.body?.textContent?.trim().length > 0, null, { timeout: 5000 });
+      await lowerThird.screenshot({ path: join(smokeDir, 'lower-third.png'), fullPage: true });
+      check('Playwright renders /overlay/lower-third', true, 'saved apps/overlays/smoke/lower-third.png');
     } catch (error) {
-      console.log(`playwright check skipped: ${error.message}`);
+      if (requirePlaywright) {
+        check('Playwright browser render completes', false, error.message);
+      } else {
+        console.log(`playwright check skipped: ${error.message}`);
+      }
+    } finally {
+      if (browser) await browser.close().catch(() => {});
     }
   }
 
