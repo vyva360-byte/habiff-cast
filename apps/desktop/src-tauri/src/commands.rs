@@ -30,7 +30,8 @@ use cast_server::{demo_snapshot, generate_pin, BroadcastSnapshot, LowerThird, Ov
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::obs_bridge::{ObsBridge, ObsStatus, ObsActionResult, LiveObsBridge};
+use crate::obs_bridge::{LiveObsBridge, ObsBridge, ObsStatus};
+use cast_obs::TakeMacroRequest;
 
 /// Development public key for HC1 license tokens (seed `[7u8; 32]` test key).
 /// Production builds override it at compile time or runtime with
@@ -474,7 +475,7 @@ impl CoreState {
         }
         events.sort_by_key(|e| e.ts_ms);
 
-        let mut core = Self {
+        let core = Self {
             db,
             matches,
             program_match_id,
@@ -652,7 +653,7 @@ pub fn apply_touch(state: &AppState, command: TouchCommand) -> Result<UiSnapshot
         TouchCommand::ReplayTag => tag_replay(state, None),
         TouchCommand::NextLowerThird => next_lower_third(state),
         TouchCommand::PreviewMatch { index } => {
-            let match_id = {
+            let match_id: Option<String> = {
                 let core = state.inner.lock();
                 core.hub
                     .snapshot_now()

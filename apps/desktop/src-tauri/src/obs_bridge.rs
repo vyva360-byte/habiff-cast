@@ -139,7 +139,7 @@ impl ObsBridge for LiveObsBridge {
                 self.record(true, detail.clone(), None);
                 Ok(result("take", detail))
             }
-            Err(err) => Err(self.record_error("take", err)),
+            Err(err) => Err(self.record_error("take", err.to_string())),
         }
     }
 
@@ -159,7 +159,7 @@ impl ObsBridge for LiveObsBridge {
                     self.record(true, detail.clone(), None);
                     Ok(result("panic_on", detail))
                 }
-                Err(err) => Err(self.record_error("panic_on", err)),
+                Err(err) => Err(self.record_error("panic_on", err.to_string())),
             }
         } else {
             match controller.clear_panic().await {
@@ -180,7 +180,7 @@ impl ObsBridge for LiveObsBridge {
                     self.record(true, detail.clone(), None);
                     Ok(result("panic_off", detail))
                 }
-                Err(err) => Err(self.record_error("panic_off", err)),
+                Err(err) => Err(self.record_error("panic_off", err.to_string())),
             }
         }
     }
@@ -202,14 +202,14 @@ impl ObsBridge for LiveObsBridge {
                 player,
                 ..
             }) => {
+                let player_label = if player.is_empty() { "n/a" } else { player.as_str() };
                 let detail = format!(
-                    "replay buffer saved for {match_id} ({event_type}, player: {})",
-                    if player.is_empty() { "n/a" } else { player }
+                    "replay buffer saved for {match_id} ({event_type}, player: {player_label})"
                 );
                 self.record(true, detail.clone(), None);
                 Ok(result("save_replay", detail))
             }
-            Err(err) => Err(self.record_error("save_replay", err)),
+            Err(err) => Err(self.record_error("save_replay", err.to_string())),
         }
     }
 
