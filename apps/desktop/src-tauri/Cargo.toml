@@ -22,11 +22,14 @@ cast-bootstrap = { workspace = true }
 cast-server = { workspace = true }
 cast-audio = { workspace = true }
 cast-hardware = { workspace = true }
+cast-obs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 parking_lot = { workspace = true }
 uuid = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tauri = { version = "2", features = [] }

@@ -6,8 +6,10 @@
 //! builds as the shared command library (and `run()` prints a hint).
 
 pub mod commands;
+pub mod obs_bridge;
 
 pub use commands::*;
+pub use obs_bridge::*;
 
 /// Launch the Tauri v2 Director window on Windows and macOS.
 pub fn run() {
@@ -47,13 +49,13 @@ mod tauri_glue {
     }
 
     #[tauri::command]
-    pub fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::take_stinger(&state).map_err(err)
+    pub async fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
+        commands::take_stinger_with_obs(&state).await.map_err(err)
     }
 
     #[tauri::command]
-    pub fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::panic_standby(&state).map_err(err)
+    pub async fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
+        commands::panic_standby_with_obs(&state).await.map_err(err)
     }
 
     #[tauri::command]
@@ -83,11 +85,11 @@ mod tauri_glue {
     }
 
     #[tauri::command]
-    pub fn tag_replay(
+    pub async fn tag_replay(
         state: State<'_, AppState>,
         duration_secs: Option<f64>,
     ) -> Result<commands::UiSnapshot, String> {
-        commands::tag_replay(&state, duration_secs).map_err(err)
+        commands::tag_replay_with_obs(&state, duration_secs).await.map_err(err)
     }
 
     #[tauri::command]
