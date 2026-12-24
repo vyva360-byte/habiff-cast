@@ -384,13 +384,15 @@ function Test-StagedSidecarBundle {
                 ([string]$entry.destination -replace '\\', '/')
             }
             $expectedLocation = if ($isExternal) { 'executable' } else { 'resource' }
-            if (-not $manifestEntry.PSObject.Properties['file_name'] -or
-                [string]$manifestEntry.file_name -ne $expectedFileName) {
-                throw "Runtime manifest file_name mismatch for '$name': expected '$expectedFileName', got '$($manifestEntry.file_name)'"
+            $hasFileName = [bool]$manifestEntry.PSObject.Properties['file_name']
+            $actualFileName = if ($hasFileName) { [string]$manifestEntry.file_name } else { '<missing>' }
+            if (-not $hasFileName -or $actualFileName -ne $expectedFileName) {
+                throw "Runtime manifest file_name mismatch for '$name': expected '$expectedFileName', got '$actualFileName'"
             }
-            if (-not $manifestEntry.PSObject.Properties['location'] -or
-                [string]$manifestEntry.location -ne $expectedLocation) {
-                throw "Runtime manifest location mismatch for '$name': expected '$expectedLocation', got '$($manifestEntry.location)'"
+            $hasLocation = [bool]$manifestEntry.PSObject.Properties['location']
+            $actualLocation = if ($hasLocation) { [string]$manifestEntry.location } else { '<missing>' }
+            if (-not $hasLocation -or $actualLocation -ne $expectedLocation) {
+                throw "Runtime manifest location mismatch for '$name': expected '$expectedLocation', got '$actualLocation'"
             }
 
             # Resolve the staged payload from the lock, then prove the manifest's
