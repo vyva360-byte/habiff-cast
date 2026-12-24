@@ -2,8 +2,10 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+#[cfg(windows)]
+use cast_bootstrap::child_pids;
 use cast_bootstrap::{
-    child_pids, ffmpeg_library_env, find_sidecar_manifest, load_sidecar_manifest,
+    ffmpeg_library_env, find_sidecar_manifest, load_sidecar_manifest,
     load_sidecar_manifest_file, prepend_path_env, process_alive, render_mediamtx_config,
     resolve_sidecar_entry_path, restart_backoff, sha256_hex, verify_sha256_file,
     write_mediamtx_config, BlackFrameDetector, SidecarConfig, SidecarError, SidecarFileLocation,
@@ -69,8 +71,10 @@ async fn sidecar_supervisor_leaves_zero_orphans() {
     assert!(supervisor.is_running("mediamtx"));
     assert!(process_alive(pid), "sidecar should be alive after start");
 
-    // On Windows the shell must not leave its ping child behind. The annotation
-    // is needed on Linux, where the cfg-gated assignments are compiled out.
+    // On Windows the shell must not leave its ping child behind. All child
+    // observations stay inside the cfg block so non-Windows tests compile
+    // without unused imports or variables.
+    #[cfg(windows)]
     let mut children: Vec<u32> = Vec::new();
     #[cfg(windows)]
     {

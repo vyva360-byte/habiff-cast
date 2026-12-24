@@ -102,7 +102,7 @@ fn doctor_passes_with_fake_windows_rig() {
     }
     assert_eq!(
         report.get("sidecar_checksums").unwrap().status,
-        CheckStatus::Skipped
+        CheckStatus::Warn
     );
     assert!(report.get("nvenc_av1").unwrap().detail.contains("h264_nvenc"));
     assert!(report.get("nvenc_av1").unwrap().detail.contains("av1_nvenc"));
@@ -147,7 +147,7 @@ fn doctor_reports_blocking_failures_on_windows_with_missing_dependencies() {
     assert_eq!(report.get("virtual_audio").unwrap().status, CheckStatus::Warn);
     assert_eq!(
         report.get("sidecar_checksums").unwrap().status,
-        CheckStatus::Skipped
+        CheckStatus::Warn
     );
     assert!(report.get("obs_install").unwrap().auto_fixable);
     assert!(report.get("bakkesmod_sos").unwrap().auto_fixable);
