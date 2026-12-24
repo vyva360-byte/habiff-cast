@@ -19,7 +19,7 @@ pub mod types;
 
 pub use clock::{ClockPhase, ClockState, ClockStateMachine, ClockTransition};
 pub use db::{
-    CastDb, DbError, ProfileSnapshot, ReplayClipRecord, ReplayOutboxRecord, ReplayOutboxStatus,
+    CastDb, DbError, LicenseTokenRecord, ProfileSnapshot, ReplayClipRecord, ReplayOutboxRecord, ReplayOutboxStatus,
     ReplayOutboxStore, SoundboardPadRecord, VdoRoomRecord,
 };
 pub use events::{BroadcastEvent, BroadcastEventKind, EventBus};

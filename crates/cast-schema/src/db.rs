@@ -130,6 +130,14 @@ CREATE TABLE IF NOT EXISTS soundboard_pads (
     hotkey TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0
 );
+
+-- Persistent storage for HC1 license tokens
+CREATE TABLE IF NOT EXISTS license_token (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    token TEXT,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
 "#;
 
 /// VDO.Ninja room record (director link password stays local).
@@ -245,6 +253,14 @@ pub struct SoundboardPadRecord {
     pub gain: f32,
     pub hotkey: Option<String>,
     pub sort_order: i32,
+}
+
+/// Persistent license token record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LicenseTokenRecord {
+    pub token: Option<String>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
 }
 
 /// Portable `.hcast`-style profile content (teams, rosters, pads).
@@ -857,6 +873,44 @@ impl CastDb {
             out.push(row?);
         }
         Ok(out)
+    }
+
+    // ---------- License token ----------
+
+    /// Get the persisted license token, if any.
+    pub fn get_license_token(&self) -> Result<Option<String>, DbError> {
+        let token: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT token FROM license_token WHERE id = 1",
+                params![],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(token)
+    }
+
+    /// Set or update the persisted license token.
+    /// Only persists tokens after successful verification.
+    pub fn set_license_token(&self, token: &str, now_ms: i64) -> Result<(), DbError> {
+        self.conn.execute(
+            "INSERT INTO license_token (id, token, created_at_ms, updated_at_ms)
+             VALUES (1, ?1, ?2, ?3)
+             ON CONFLICT(id) DO UPDATE SET
+                token = excluded.token,
+                updated_at_ms = excluded.updated_at_ms",
+            params![token, now_ms, now_ms],
+        )?;
+        Ok(())
+    }
+
+    /// Clear the persisted license token.
+    pub fn clear_license_token(&self, now_ms: i64) -> Result<(), DbError> {
+        self.conn.execute(
+            "UPDATE license_token SET token = NULL, updated_at_ms = ?1 WHERE id = 1",
+            params![now_ms],
+        )?;
+        Ok(())
     }
 
     // ---------- Profile export / import ----------

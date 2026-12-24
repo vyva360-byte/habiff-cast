@@ -26,7 +26,7 @@ use cast_schema::db::{
 use cast_schema::events::{BroadcastEvent, BroadcastEventKind};
 use cast_schema::types::now_ms;
 use cast_schema::{
-    verify_license_token, ClockPhase, ClockStateMachine, ClockTransition, LicenseTier, MatchState,
+    verify_license_token, ClockPhase, ClockStateMachine, ClockTransition, LicenseClaims, LicenseTier, MatchState,
     RosterLockManifest, Side, TeamIdentity,
 };
 use cast_server::{demo_snapshot, generate_pin, BroadcastSnapshot, LowerThird, OverlayHub, TouchCommand};
@@ -227,6 +227,49 @@ fn tier_label(tier: LicenseTier) -> &'static str {
     }
 }
 
+fn restore_license_from_db(
+    db: &CastDb,
+    public_key_hex: &str,
+    now_unix: i64,
+) -> Result<(LicenseView, Option<LicenseClaims>), DesktopError> {
+    match db.get_license_token()? {
+        Some(token) => match verify_license_token(&token, public_key_hex, now_unix) {
+            Ok(claims) => {
+                let view = evaluate_license(Some(&token), public_key_hex, now_unix);
+                Ok((view, Some(claims)))
+            }
+            Err(err) => Ok((
+                community_view(
+                    false,
+                    "invalid_token",
+                    format!("License rejected: {err}. Falling back to Community Core."),
+                ),
+                None,
+            )),
+        },
+        None => Ok((
+            evaluate_license(None, public_key_hex, now_unix),
+            None,
+        )),
+    }
+}
+
+/// Verify a supplied token and return the UI license view plus the verified
+/// claims needed by the private Pro host. Missing or invalid tokens never
+/// produce claims.
+pub fn evaluate_license_with_claims(
+    token: Option<&str>,
+    public_key_hex: &str,
+    now_unix: i64,
+) -> (LicenseView, Option<LicenseClaims>) {
+    let token = token.map(str::trim).filter(|value| !value.is_empty());
+    let view = evaluate_license(token, public_key_hex, now_unix);
+    let claims = token.and_then(|value| {
+        verify_license_token(value, public_key_hex, now_unix).ok()
+    });
+    (view, claims)
+}
+
 fn community_view(valid: bool, status: &str, message: String) -> LicenseView {
     let limits = LicenseTier::Community.limits();
     LicenseView {
@@ -312,6 +355,8 @@ pub struct CoreState {
     preflight: Option<PreflightReport>,
     vdo_room: Option<VdoRoomView>,
     license: LicenseView,
+    /// Verified license claims that have been successfully validated
+    verified_license_claims: Option<LicenseClaims>,
     /// Shared with the local overlay + touch server so OBS Browser Sources see
     /// the same Program / Preview / Panic / score state as the Director UI.
     hub: Arc<OverlayHub>,
@@ -444,14 +489,18 @@ impl CoreState {
         audio: ThreadedAudioBackend,
     ) -> Result<Self, DesktopError> {
         let existing = db.list_matches()?;
-        let (matches, program_match_id, preview_match_id, watermark, license) = if !existing.is_empty() {
+        let (restored_license, restored_claims) = restore_license_from_db(
+            &db,
+            &embedded_license_public_key(),
+            start_ms / 1000,
+        )?;
+        let (matches, program_match_id, preview_match_id, watermark, license, verified_license_claims) = if !existing.is_empty() {
             let program = existing[0].match_id.clone();
             let preview = existing
                 .get(1)
                 .map(|m| m.match_id.clone())
                 .unwrap_or_else(|| program.clone());
-            let license = evaluate_license(None, &embedded_license_public_key(), start_ms / 1000);
-            (existing, program, preview, true, license)
+            (existing, program, preview, true, restored_license, restored_claims)
         } else {
             let snap = demo_snapshot(start_ms);
             let mut seen: HashSet<String> = HashSet::new();
@@ -468,8 +517,7 @@ impl CoreState {
                 .clone()
                 .unwrap_or_else(|| snap.matches[0].match_id.clone());
             let preview = snap.preview_match_id.clone().unwrap_or_else(|| program.clone());
-            let license = evaluate_license(None, &embedded_license_public_key(), start_ms / 1000);
-            (snap.matches, program, preview, snap.watermark, license)
+            (snap.matches, program, preview, snap.watermark, restored_license, restored_claims)
         };
 
         if db.list_soundboard_pads()?.is_empty() {
@@ -592,6 +640,7 @@ impl CoreState {
             preflight: None,
             vdo_room: None,
             license,
+            verified_license_claims,
             hub: Arc::new(OverlayHub::default_demo()),
             obs,
             adapter_matches: std::collections::HashMap::new(),
@@ -664,6 +713,12 @@ impl CoreState {
             .iter()
             .position(|m| m.match_id == self.preview_match_id);
         render_deck_grid(program, preview, &heat_scores, &labels)
+    }
+
+    /// Get the verified license claims, if any.
+    /// This is exposed for Pro host access.
+    pub fn verified_license_claims(&self) -> Option<&LicenseClaims> {
+        self.verified_license_claims.as_ref()
     }
 
     fn snapshot(&self, at_ms: i64) -> UiSnapshot {
@@ -1662,7 +1717,40 @@ pub fn license_status(
     now_unix: i64,
 ) -> Result<UiSnapshot, DesktopError> {
     let mut core = state.inner.lock();
-    let view = evaluate_license(token.as_deref(), &embedded_license_public_key(), now_unix);
+
+    // Use the supplied token or the persisted token.
+    let token_to_verify = match token.as_deref() {
+        Some(value) if value.trim().is_empty() => {
+            core.db.clear_license_token(now_ms())?;
+            core.verified_license_claims = None;
+            let view = community_view(
+                true,
+                "community",
+                "License cleared: running on the free Community Core tier".to_string(),
+            );
+            core.license = view;
+            return Ok(core.snapshot(now_ms()));
+        }
+        Some(_) => token.clone(),
+        None => core.db.get_license_token()?,
+    };
+
+    let (view, claims) = evaluate_license_with_claims(
+        token_to_verify.as_deref(),
+        &embedded_license_public_key(),
+        now_unix,
+    );
+    if let (true, Some(claims), Some(token)) =
+        (view.valid, claims.as_ref(), token_to_verify.as_deref())
+    {
+        core.db.set_license_token(token, now_ms())?;
+        core.verified_license_claims = Some(claims.clone());
+    } else {
+        // An invalid, expired or absent token must never leave verified Pro
+        // claims beside a Community fallback view.
+        core.verified_license_claims = None;
+    }
+
     core.license = view;
     Ok(core.snapshot(now_ms()))
 }
@@ -2552,5 +2640,115 @@ mod tests {
         assert!(snap.matches.iter().any(|m| m.match_id == snap.preview_match_id));
         assert_eq!(snap.replays.len(), 1);
         assert_eq!(list_teams(&state).unwrap().len(), 8);
+    }
+
+    #[test]
+    fn license_persist_restart_verify_tamper_clear() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("cast.db");
+        let db_str = db_path.to_string_lossy().to_string();
+        let now = now_ms() / 1000;
+
+        let key = ed25519_dalek::SigningKey::from_bytes(&[7u8; 32]);
+        let claims = LicenseClaims::for_tier(
+            "lic_pro",
+            "cus_pro",
+            LicenseTier::CasterPro,
+            now,
+            now + 3_600,
+        );
+        let valid_token = sign_claims(&claims, &key);
+
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = license_status(&state, Some(valid_token.clone()), now).unwrap();
+            assert_eq!(snap.license.tier, "caster_pro");
+            assert!(snap.license.valid);
+            assert!(state.core().verified_license_claims().is_some());
+        }
+
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = get_snapshot(&state).unwrap();
+            assert_eq!(snap.license.tier, "caster_pro");
+            assert!(snap.license.valid);
+            let core = state.core();
+            let verified_claims = core.verified_license_claims().unwrap();
+            assert_eq!(verified_claims.tier, LicenseTier::CasterPro);
+        }
+
+        // An invalid explicit token is rejected and does not replace the
+        // valid persisted token, but it must clear in-memory Pro claims.
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = license_status(&state, Some("invalid-token".to_string()), now).unwrap();
+            assert_eq!(snap.license.tier, "community");
+            assert!(!snap.license.valid);
+            assert!(state.core().verified_license_claims().is_none());
+        }
+
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = get_snapshot(&state).unwrap();
+            assert_eq!(snap.license.tier, "caster_pro");
+            assert!(snap.license.valid);
+        }
+
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = license_status(&state, Some(String::new()), now).unwrap();
+            assert_eq!(snap.license.tier, "community");
+            assert!(snap.license.valid);
+            assert_eq!(snap.license.status, "community");
+        }
+
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = get_snapshot(&state).unwrap();
+            assert_eq!(snap.license.tier, "community");
+            assert!(snap.license.valid);
+            assert!(state.core().verified_license_claims().is_none());
+        }
+
+        // A tampered persisted token is rejected without reviving Pro claims.
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let mut tampered_token = valid_token;
+            tampered_token.push('A');
+            state
+                .core()
+                .db
+                .set_license_token(&tampered_token, now_ms())
+                .unwrap();
+        }
+        {
+            let state =
+                AppState::new_with(Some(&db_str), Some(test_doctor_config(dir.path()))).unwrap();
+            let snap = get_snapshot(&state).unwrap();
+            assert_eq!(snap.license.tier, "community");
+            assert!(!snap.license.valid);
+            assert_eq!(snap.license.status, "invalid_token");
+            assert!(state.core().verified_license_claims().is_none());
+        }
+    }
+
+    #[test]
+    fn license_token_persistence_round_trip() {
+        let db = CastDb::open_in_memory().unwrap();
+        assert_eq!(db.get_license_token().unwrap(), None);
+        db.set_license_token("HC1.payload.signature", 10).unwrap();
+        assert_eq!(
+            db.get_license_token().unwrap().as_deref(),
+            Some("HC1.payload.signature")
+        );
+        db.clear_license_token(20).unwrap();
+        assert_eq!(db.get_license_token().unwrap(), None);
     }
 }
