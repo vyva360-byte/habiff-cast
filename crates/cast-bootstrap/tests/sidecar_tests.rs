@@ -414,10 +414,11 @@ fn split_manifest_rejects_unsafe_and_absolute_file_names() {
         "/absolute.dll",
         "sidecars\\..\\escape.dll",
     ] {
+        let json_file_name = file_name.replace('\\', "\\\\");
         std::fs::write(
             &manifest_path,
             format!(
-                r#"{{"sidecars":[{{"name":"bad","file_name":"{file_name}","url":"https://example.invalid/x.zip","sha256":"{}","location":"resource"}}]}}"#,
+                r#"{{"sidecars":[{{"name":"bad","file_name":"{json_file_name}","url":"https://example.invalid/x.zip","sha256":"{}","location":"resource"}}]}}"#,
                 "ab".repeat(32)
             ),
         )
