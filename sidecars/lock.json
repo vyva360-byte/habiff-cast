@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "comment": "Reviewed sidecar source of truth. All URLs and SHA-256 values are immutable. Production archives and extracted binaries are never committed.",
+  "target": "x86_64-pc-windows-msvc",
+  "mediamtx": {
+    "version": "v1.15.3",
+    "archive_url": "https://github.com/bluenviron/mediamtx/releases/download/v1.15.3/mediamtx_v1.15.3_windows_amd64.zip",
+    "archive_file": "mediamtx_v1.15.3_windows_amd64.zip",
+    "archive_sha256": "2971f7b509baa89f26ca6f099b6a6896039be19edd24bf982b65199826c59f04",
+    "checksums_url": "https://github.com/bluenviron/mediamtx/releases/download/v1.15.3/checksums.sha256",
+    "checksums_sha256": "c0f16baeb6591247798586fc6bddebbf7782fdb4bc89259073bfb32478b57f0c",
+    "archive_root": "",
+    "files": [
+      {
+        "source": "mediamtx.exe",
+        "destination": "sidecars/mediamtx.exe",
+        "sha256": "b8c3821b29b4885d847bbd8293902cd0b1e2547413ea4d13e4ca9126ee1b17f0",
+        "external_bin": "mediamtx"
+      }
+    ],
+    "notices": [
+      {
+        "source": "LICENSE",
+        "destination": "licenses/mediamtx/LICENSE.txt",
+        "sha256": "ecae73b0a23185a35a1222edc0aae5245bb9739420bad0125b0c42e935301a80"
+      }
+    ]
+  },
+  "ffmpeg": {
+    "version": "n9.1-53-gc00b149001",
+    "release": "autobuild-2026-12-16-12-43",
+    "variant": "win64-lgpl-shared-9.1",
+    "archive_url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-16-12-43/ffmpeg-n9.1-53-gc00b149001-win64-lgpl-shared-9.1.zip",
+    "archive_file": "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-shared-9.1.zip",
+    "archive_sha256": "fece908bfa11802a2feaceb4604111f794d55c3635fe80cfac0fee4c1565ca94",
+    "checksums_url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-16-12-43/checksums.sha256",
+    "checksums_sha256": "460184fe2648565d1451431a540865cf8140e4b8a180900967b6438aacb2faa7",
+    "archive_root": "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-shared-9.1",
+    "files": [
+      {
+        "source": "bin/ffmpeg.exe",
+        "destination": "sidecars/ffmpeg.exe",
+        "sha256": "ef9fbbf974dac26527054b8a626f5d48af4c7aab084d1f4f883bbcb04717ed54",
+        "external_bin": "ffmpeg"
+      },
+      {
+        "source": "bin/ffprobe.exe",
+        "destination": "sidecars/ffprobe.exe",
+        "sha256": "ceb32f137cb025b5e84c337e79b39e3ec269aaced995ffc7d15458b09968bff6",
+        "external_bin": "ffprobe"
+      },
+      {
+        "source": "bin/avcodec-63.dll",
+        "destination": "sidecars/avcodec-63.dll",
+        "sha256": "671e7dd80e5ef7213d2631552e57afac671cc6dc1b3f41d05f6182a67eb76b5f"
+      },
+      {
+        "source": "bin/avdevice-63.dll",
+        "destination": "sidecars/avdevice-63.dll",
+        "sha256": "4313cc2922dbde61e6503bdf1c48cb9a197def6ce50baf77dc1280c1b19272fb"
+      },
+      {
+        "source": "bin/avfilter-12.dll",
+        "destination": "sidecars/avfilter-12.dll",
+        "sha256": "1f0b8b9a9bd1adf4c22ebfcbca7322816d6104a62dd54099c5bd28b65034ea6c"
+      },
+      {
+        "source": "bin/avformat-63.dll",
+        "destination": "sidecars/avformat-63.dll",
+        "sha256": "40421c2aa9182abc3e9271d59630e7b95128ef136b87dd17d2ed86f2cdd902c9"
+      },
+      {
+        "source": "bin/avutil-61.dll",
+        "destination": "sidecars/avutil-61.dll",
+        "sha256": "8e3c376a5fc2738600007776fb29fbcc40ab525170ea3caa7be1218d3bee2db0"
+      },
+      {
+        "source": "bin/swresample-7.dll",
+        "destination": "sidecars/swresample-7.dll",
+        "sha256": "e57114b8eceee297d91164713d817b9bcc3130bfd1a2a1dbbf2cb6aa2cd2afa9"
+      },
+      {
+        "source": "bin/swscale-10.dll",
+        "destination": "sidecars/swscale-10.dll",
+        "sha256": "37ab50d00e93ed6ee39ba7db908d1d59624bbf39e78d46dea4b8f70fe2582011"
+      }
+    ],
+    "notices": [
+      {
+        "source": "LICENSE.txt",
+        "destination": "licenses/ffmpeg/LICENSE.txt",
+        "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+      }
+    ]
+  }
+}

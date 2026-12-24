@@ -30,6 +30,23 @@
     "active": true,
     "targets": ["msi", "nsis"],
     "createUpdaterArtifacts": false,
+    "externalBin": [
+      "binaries/mediamtx",
+      "binaries/ffmpeg",
+      "binaries/ffprobe"
+    ],
+    "resources": {
+      "sidecars/sidecars.json": "sidecars.json",
+      "sidecars/avcodec-63.dll": "sidecars/avcodec-63.dll",
+      "sidecars/avdevice-63.dll": "sidecars/avdevice-63.dll",
+      "sidecars/avfilter-12.dll": "sidecars/avfilter-12.dll",
+      "sidecars/avformat-63.dll": "sidecars/avformat-63.dll",
+      "sidecars/avutil-61.dll": "sidecars/avutil-61.dll",
+      "sidecars/swresample-7.dll": "sidecars/swresample-7.dll",
+      "sidecars/swscale-10.dll": "sidecars/swscale-10.dll",
+      "licenses/mediamtx/LICENSE.txt": "licenses/mediamtx/LICENSE.txt",
+      "licenses/ffmpeg/LICENSE.txt": "licenses/ffmpeg/LICENSE.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -11,7 +11,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::sidecar::{
-    load_sidecar_manifest, sha256_file, tcp_port_is_free, tcp_reachable, udp_port_is_free,
+    ffmpeg_library_env, resolve_sidecar_entry_path, sha256_file, tcp_port_is_free, tcp_reachable,
+    udp_port_is_free,
 };
 
 /// Result of a single preflight check.
@@ -133,6 +134,16 @@ pub struct DoctorConfig {
     pub srt_port: u16,
     pub ffmpeg_path: String,
     pub sidecar_dir: PathBuf,
+    /// Optional Tauri resource root. When set, explicit `resource` manifest
+    /// entries are resolved here instead of under `sidecar_dir`.
+    pub sidecar_resource_dir: Option<PathBuf>,
+    /// Optional directory containing Tauri externalBin executables. Defaults
+    /// to `sidecar_dir` for legacy/flat layouts.
+    pub sidecar_executable_dir: Option<PathBuf>,
+    /// Exact runtime manifest path when discovery has already selected one.
+    pub sidecar_manifest_path: Option<PathBuf>,
+    /// Installed bundles require a manifest; portable test layouts may omit it.
+    pub sidecar_manifest_required: bool,
     pub virtual_audio_path: PathBuf,
     pub port_probe_timeout_ms: u64,
     pub obs_min_version: (u32, u32, u32),
@@ -140,6 +151,8 @@ pub struct DoctorConfig {
     pub obs_version_override: Option<String>,
     /// Optional `ffmpeg -encoders` output (for tests / cached probe).
     pub ffmpeg_encoders_output: Option<String>,
+    /// Bundled DLL directory for the FFmpeg encoder probe.
+    pub ffmpeg_library_dir: Option<PathBuf>,
     /// Override host platform detection (for tests).
     pub is_windows: Option<bool>,
 }
@@ -157,11 +170,16 @@ impl Default for DoctorConfig {
             srt_port: 8890,
             ffmpeg_path: "ffmpeg".to_string(),
             sidecar_dir: PathBuf::from("sidecars"),
+            sidecar_resource_dir: None,
+            sidecar_executable_dir: None,
+            sidecar_manifest_path: None,
+            sidecar_manifest_required: false,
             virtual_audio_path: PathBuf::from(r"C:\Program Files\VB-Audio\VirtualCable"),
             port_probe_timeout_ms: 150,
             obs_min_version: (28, 0, 0),
             obs_version_override: None,
             ffmpeg_encoders_output: None,
+            ffmpeg_library_dir: None,
             is_windows: None,
         }
     }
@@ -171,6 +189,99 @@ impl DoctorConfig {
     pub fn windows_host(&self) -> bool {
         self.is_windows.unwrap_or(cfg!(windows))
     }
+
+    /// Resolve the packaged app's sidecar layout without changing the legacy
+    /// defaults used by tests and portable installs.
+    pub fn with_installed_layout(
+        mut self,
+        executable_dir: impl Into<PathBuf>,
+        resource_dir: impl Into<PathBuf>,
+    ) -> Self {
+        let executable_dir = executable_dir.into();
+        let resource_dir = resource_dir.into();
+        self.sidecar_dir = resource_dir.clone();
+        self.sidecar_executable_dir = Some(executable_dir);
+        self.sidecar_resource_dir = Some(resource_dir);
+        self.sidecar_manifest_path = None;
+        self.sidecar_manifest_required = true;
+        self
+    }
+
+    /// Pin Doctor's FFmpeg encoder probe to the verified bundled executable.
+    pub fn with_bundled_ffmpeg(mut self, path: impl Into<PathBuf>) -> Self {
+        self.ffmpeg_path = path.into().to_string_lossy().into_owned();
+        self
+    }
+}
+
+#[cfg(windows)]
+fn read_obs_file_version(path: &Path) -> Option<String> {
+    use std::ffi::c_void;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "version")]
+    extern "system" {
+        fn GetFileVersionInfoSizeW(file: *const u16, handle: *mut u32) -> u32;
+        fn GetFileVersionInfoW(file: *const u16, handle: u32, len: u32, data: *mut c_void) -> i32;
+        fn VerQueryValueW(
+            block: *const c_void,
+            sub_block: *const u16,
+            value: *mut *mut c_void,
+            len: *mut u32,
+        ) -> i32;
+    }
+
+    #[repr(C)]
+    struct VsFixedFileInfo {
+        signature: u32,
+        struct_version: u32,
+        file_version_ms: u32,
+        file_version_ls: u32,
+        product_version_ms: u32,
+        product_version_ls: u32,
+        file_flags_mask: u32,
+        file_flags: u32,
+        file_os: u32,
+        file_type: u32,
+        file_subtype: u32,
+        file_date_ms: u32,
+        file_date_ls: u32,
+    }
+
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    unsafe {
+        let mut ignored = 0u32;
+        let size = GetFileVersionInfoSizeW(wide.as_ptr(), &mut ignored);
+        if size == 0 {
+            return None;
+        }
+        let mut data = vec![0u8; size as usize];
+        if GetFileVersionInfoW(wide.as_ptr(), 0, size, data.as_mut_ptr().cast()) == 0 {
+            return None;
+        }
+        let root: Vec<u16> = "\\".encode_utf16().chain(Some(0)).collect();
+        let mut value: *mut c_void = std::ptr::null_mut();
+        let mut value_len = 0u32;
+        if VerQueryValueW(data.as_ptr().cast(), root.as_ptr(), &mut value, &mut value_len) == 0
+            || value.is_null()
+            || (value_len as usize) < std::mem::size_of::<VsFixedFileInfo>()
+        {
+            return None;
+        }
+        let info = &*(value.cast::<VsFixedFileInfo>());
+        Some(format!(
+            "{}.{}.{}.{}",
+            info.file_version_ms >> 16,
+            info.file_version_ms & 0xffff,
+            info.file_version_ls >> 16,
+            info.file_version_ls & 0xffff
+        ))
+    }
+}
+
+#[cfg(not(windows))]
+fn read_obs_file_version(_path: &Path) -> Option<String> {
+    None
 }
 
 /// Parse the first dotted numeric version in a string, for example
@@ -294,8 +405,13 @@ impl PreflightDoctor {
                 true,
             );
         }
-        if let Some(version) = &self.config.obs_version_override {
-            if version_at_least(version, self.config.obs_min_version) {
+        let version = self
+            .config
+            .obs_version_override
+            .clone()
+            .or_else(|| read_obs_file_version(path));
+        if let Some(version) = version {
+            if version_at_least(&version, self.config.obs_min_version) {
                 return DoctorCheck::new(
                     "obs_install",
                     "OBS Studio >= 28",
@@ -323,13 +439,21 @@ impl PreflightDoctor {
                 true,
             );
         }
+        let status = if self.windows() {
+            CheckStatus::Fail
+        } else {
+            CheckStatus::Warn
+        };
         DoctorCheck::new(
             "obs_install",
             "OBS Studio >= 28",
-            CheckStatus::Pass,
-            format!("OBS executable found at {}", path.display()),
-            "",
-            false,
+            status,
+            format!(
+                "OBS executable found at {} but its version could not be verified",
+                path.display()
+            ),
+            "Install a readable OBS Studio 28+ build, or set obs_version_override after verifying the version",
+            true,
         )
     }
 
@@ -360,15 +484,20 @@ impl PreflightDoctor {
     fn check_nvenc(&self) -> DoctorCheck {
         let output = match &self.config.ffmpeg_encoders_output {
             Some(text) => Some(text.clone()),
-            None => std::process::Command::new(&self.config.ffmpeg_path)
-                .args(["-hide_banner", "-encoders"])
-                .output()
-                .ok()
-                .map(|out| {
+            None => {
+                let mut command = std::process::Command::new(&self.config.ffmpeg_path);
+                command.args(["-hide_banner", "-encoders"]);
+                if let Some(dir) = &self.config.ffmpeg_library_dir {
+                    for (key, value) in ffmpeg_library_env(dir) {
+                        command.env(key, value);
+                    }
+                }
+                command.output().ok().map(|out| {
                     let mut text = String::from_utf8_lossy(&out.stdout).to_string();
                     text.push_str(&String::from_utf8_lossy(&out.stderr));
                     text
-                }),
+                })
+            }
         };
         let Some(text) = output else {
             return DoctorCheck::new(
@@ -555,18 +684,42 @@ impl PreflightDoctor {
 
     fn check_sidecar_checksums(&self) -> DoctorCheck {
         let dir = &self.config.sidecar_dir;
-        let manifest_path = dir.join("sidecars.json");
+        let executable_dir = self
+            .config
+            .sidecar_executable_dir
+            .as_deref()
+            .unwrap_or(dir);
+        let resource_dir = self.config.sidecar_resource_dir.as_deref().unwrap_or(dir);
+        let manifest_path = self
+            .config
+            .sidecar_manifest_path
+            .clone()
+            .or_else(|| {
+                crate::sidecar::find_sidecar_manifest(executable_dir, resource_dir)
+            })
+            .unwrap_or_else(|| dir.join("sidecars.json"));
         if !manifest_path.is_file() {
+            let status = if self.config.sidecar_manifest_required && self.windows() {
+                CheckStatus::Fail
+            } else if self.windows() {
+                CheckStatus::Warn
+            } else {
+                CheckStatus::Skipped
+            };
             return DoctorCheck::new(
                 "sidecar_checksums",
                 "Sidecar checksums",
-                CheckStatus::Skipped,
+                status,
                 format!("No sidecar manifest at {}", manifest_path.display()),
-                "",
-                false,
+                if self.config.sidecar_manifest_required {
+                    "Reinstall Habiff Cast so the bundled sidecar manifest is restored"
+                } else {
+                    ""
+                },
+                self.config.sidecar_manifest_required,
             );
         }
-        let manifest = match load_sidecar_manifest(dir) {
+        let manifest = match crate::sidecar::load_sidecar_manifest_file(&manifest_path) {
             Ok(entries) => entries,
             Err(err) => {
                 return DoctorCheck::new(
@@ -591,9 +744,24 @@ impl PreflightDoctor {
         }
         let mut problems = Vec::new();
         for entry in &manifest {
-            let file_path = dir.join(&entry.file_name);
+            let file_path = match resolve_sidecar_entry_path(
+                entry,
+                executable_dir,
+                resource_dir,
+                &manifest_path,
+            ) {
+                Ok(path) => path,
+                Err(err) => {
+                    problems.push(err);
+                    continue;
+                }
+            };
             if !file_path.is_file() {
-                problems.push(format!("{} missing", entry.file_name));
+                problems.push(format!(
+                    "{} missing ({})",
+                    entry.file_name,
+                    file_path.display()
+                ));
                 continue;
             }
             match sha256_file(&file_path) {
@@ -610,7 +778,11 @@ impl PreflightDoctor {
                 "sidecar_checksums",
                 "Sidecar checksums",
                 CheckStatus::Pass,
-                format!("Verified SHA-256 for {} sidecar binarie(s)", manifest.len()),
+                format!(
+                    "Verified SHA-256 for {} sidecar file(s) from {}",
+                    manifest.len(),
+                    manifest_path.display()
+                ),
                 "",
                 false,
             )

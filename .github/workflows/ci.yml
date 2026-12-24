@@ -78,11 +78,88 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Stage verified sidecars
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/fetch-sidecars.ps1 -Json
+
+      - name: Test sidecar staging and manifest validation
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/tests/Test-SidecarBundle.ps1
+
       - name: Build Director frontend (frontendDist)
         run: pnpm --filter habiff-cast-desktop build
 
       - name: Check Windows Tauri shell
         run: cargo check -p habiff-cast-desktop --target x86_64-pc-windows-msvc
 
-      - name: Test shared command core on Windows
-        run: cargo test -p habiff-cast-desktop --target x86_64-pc-windows-msvc
+      - name: Test desktop and sidecar cores on Windows
+        run: cargo test -p habiff-cast-desktop -p cast-bootstrap --target x86_64-pc-windows-msvc
+
+      - name: Build unsigned MSI and NSIS installers
+        run: pnpm --filter habiff-cast-desktop tauri build --target x86_64-pc-windows-msvc
+
+      - name: Verify unsigned installer payloads
+        shell: pwsh
+        run: |
+          $bundle = 'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle'
+          $msi = @(Get-ChildItem (Join-Path $bundle 'msi/*.msi') -File)
+          $nsis = @(Get-ChildItem (Join-Path $bundle 'nsis/*.exe') -File)
+          if ($msi.Count -ne 1 -or $nsis.Count -ne 1) {
+            throw "Expected exactly one MSI and one NSIS artifact, got $($msi.Count) MSI and $($nsis.Count) NSIS"
+          }
+          foreach ($artifact in @($msi) + @($nsis)) {
+            $signature = Get-AuthenticodeSignature $artifact.FullName
+            if ($signature.Status -ne 'NotSigned') {
+              throw "$($artifact.Name) must remain unsigned, got $($signature.Status)"
+            }
+            Write-Host "$($artifact.Name) $($artifact.Length) bytes SHA256=$((Get-FileHash $artifact.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          }
+
+          $verify = Join-Path $env:RUNNER_TEMP 'habiff-cast-installer-verify'
+          [IO.Directory]::CreateDirectory($verify) | Out-Null
+          $admin = Start-Process msiexec.exe -Wait -PassThru -ArgumentList @('/a', ('"{0}"' -f $msi[0].FullName), '/qn', ('TARGETDIR="{0}"' -f $verify))
+          if ($admin.ExitCode -ne 0) { throw "MSI administrative extraction failed: $($admin.ExitCode)" }
+          $manifestFiles = @(Get-ChildItem $verify -Recurse -File -Filter 'sidecars.json')
+          if ($manifestFiles.Count -ne 1) {
+            throw "Expected one installed sidecars.json, got $($manifestFiles.Count)"
+          }
+          $installRoot = $manifestFiles[0].DirectoryName
+          $manifest = Get-Content $manifestFiles[0].FullName -Raw | ConvertFrom-Json -Depth 10
+          $executableRoots = @()
+          foreach ($entry in @($manifest.sidecars | Where-Object location -eq 'executable')) {
+            $leaf = [IO.Path]::GetFileName([string]$entry.file_name)
+            $matches = @(Get-ChildItem $verify -Recurse -File -Filter $leaf)
+            if ($matches.Count -gt 1) {
+              throw "MSI payload has ambiguous copies of $leaf"
+            }
+            if ($matches.Count -eq 1) { $executableRoots += $matches[0].DirectoryName }
+          }
+          if ($executableRoots.Count -eq 0) {
+            throw 'MSI payload has no manifest-listed externalBin executable'
+          }
+          $executableRoot = $executableRoots[0]
+          foreach ($entry in @($manifest.sidecars)) {
+            $relative = [string]$entry.file_name
+            $root = if ($entry.location -eq 'executable') { $executableRoot } else { $installRoot }
+            $installedPath = Join-Path $root ($relative -replace '/', [IO.Path]::DirectorySeparatorChar)
+            if (-not (Test-Path -LiteralPath $installedPath -PathType Leaf)) {
+              throw "MSI payload is missing $relative"
+            }
+            $stagedPath = if ($entry.location -eq 'executable') {
+              $baseName = [IO.Path]::GetFileNameWithoutExtension($relative)
+              Join-Path 'apps/desktop/src-tauri/binaries' "$baseName-$($manifest.target).exe"
+            } elseif ($entry.location -eq 'resource') {
+              Join-Path 'apps/desktop/src-tauri' ($relative -replace '/', [IO.Path]::DirectorySeparatorChar)
+            } else {
+              throw "Installed manifest entry $($entry.name) has unsupported location $($entry.location)"
+            }
+            if (-not (Test-Path -LiteralPath $stagedPath -PathType Leaf)) {
+              throw "Staged source for $($entry.name) is missing: $stagedPath"
+            }
+            $installedHash = (Get-FileHash -LiteralPath $installedPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $stagedHash = (Get-FileHash -LiteralPath $stagedPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($installedHash -ne $stagedHash -or $installedHash -ne $entry.sha256.ToLowerInvariant()) {
+              throw "Installed $($entry.name) hash does not match staged/locked bytes"
+            }
+            Write-Host "PAYLOAD_OK $relative SHA256=$installedHash"
+          }

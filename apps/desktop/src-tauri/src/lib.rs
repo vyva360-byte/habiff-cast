@@ -8,9 +8,11 @@
 pub mod commands;
 pub mod obs_bridge;
 pub mod runtime;
+pub mod sidecar_runtime;
 
 pub use commands::*;
 pub use obs_bridge::*;
+pub use sidecar_runtime::{MediaRuntimeState, MediaRuntimeStatus, MediaToolHealth, SidecarRuntime};
 
 /// Launch the Tauri v2 Director window on Windows and macOS.
 pub fn run() {
@@ -31,6 +33,7 @@ mod tauri_glue {
     use tauri::State;
 
     use crate::commands::{self, AppState, DesktopError};
+    use crate::sidecar_runtime::{self, MediaRuntimeStatus, SidecarRuntime};
 
     fn err(e: DesktopError) -> String {
         e.to_string()
@@ -169,11 +172,72 @@ mod tauri_glue {
         commands::license_status(&state, token, cast_schema::types::now_ms() / 1000).map_err(err)
     }
 
+    #[tauri::command]
+    pub async fn get_sidecar_health(
+        runtime: State<'_, SidecarRuntime>,
+    ) -> Result<MediaRuntimeStatus, String> {
+        Ok(runtime.health().await)
+    }
+
+    #[tauri::command]
+    pub async fn restart_sidecars(
+        runtime: State<'_, SidecarRuntime>,
+    ) -> Result<MediaRuntimeStatus, String> {
+        runtime.shutdown().await;
+        Ok(runtime.start().await)
+    }
+
+    #[tauri::command]
+    pub async fn stop_sidecars(
+        runtime: State<'_, SidecarRuntime>,
+    ) -> Result<MediaRuntimeStatus, String> {
+        Ok(runtime.shutdown().await)
+    }
+
     pub fn run() {
         tauri::Builder::default()
             .manage(AppState::new())
             .setup(|app| {
                 use tauri::Manager;
+
+                let executable_dir = std::env::current_exe()
+                    .ok()
+                    .and_then(|path| path.parent().map(|dir| dir.to_path_buf()))
+                    .or_else(|| app.path().resource_dir().ok())
+                    .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+                let resource_dir = app
+                    .path()
+                    .resource_dir()
+                    .unwrap_or_else(|_| executable_dir.clone());
+                let app_data_dir = app
+                    .path()
+                    .app_data_dir()
+                    .unwrap_or_else(|_| std::env::temp_dir().join("si.habiff.cast"));
+                let paths = sidecar_runtime::MediaRuntimePaths::new(
+                    executable_dir.clone(),
+                    resource_dir.clone(),
+                    app_data_dir,
+                );
+                let mut doctor = commands::doctor_config(&app.state::<AppState>())
+                    .with_installed_layout(executable_dir.clone(), resource_dir.clone())
+                    .with_bundled_ffmpeg(executable_dir.join("ffmpeg.exe"));
+                doctor.sidecar_manifest_path = paths.manifest_path();
+                doctor.ffmpeg_library_dir = Some(resource_dir.join("sidecars"));
+                commands::configure_doctor(&app.state::<AppState>(), doctor);
+                let runtime = SidecarRuntime::new(paths);
+                app.manage(runtime.clone());
+                let runtime_start = runtime.clone();
+                tauri::async_runtime::spawn(async move {
+                    let status = runtime_start.start().await;
+                    println!(
+                        "SIDECAR_RUNTIME state={:?} mediamtx={} ffmpeg={}",
+                        status.state, status.message, status.ffmpeg.detail
+                    );
+                });
+                tauri::async_runtime::spawn(async move {
+                    runtime.monitor().await;
+                });
+
                 let state = app.state::<AppState>().inner().clone();
                 let setup_state = state.clone();
                 tauri::async_runtime::spawn(async move {
@@ -215,8 +279,22 @@ mod tauri_glue {
                 trigger_soundboard,
                 get_deck_layout,
                 license_status,
+                get_sidecar_health,
+                restart_sidecars,
+                stop_sidecars,
             ])
-            .run(tauri::generate_context!())
-            .expect("error while running Habiff Cast");
+            .build(tauri::generate_context!())
+            .expect("error while building Habiff Cast")
+            .run(|app_handle, event| {
+                if matches!(
+                    event,
+                    tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
+                ) {
+                    use tauri::Manager;
+                    if let Some(runtime) = app_handle.try_state::<SidecarRuntime>() {
+                        let _ = tauri::async_runtime::block_on(runtime.shutdown());
+                    }
+                }
+            });
     }
 }

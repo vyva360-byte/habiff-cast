@@ -20,6 +20,7 @@ if ((Test-Path $pnpmDir) -and ($env:PATH -notlike "*$pnpmDir*")) { $env:PATH = "
 
 $steps = @(
     @{ name = 'license-check';        run = { node scripts/check-licenses.mjs } },
+    @{ name = 'sidecar-bundle-tests'; run = { pwsh -NoProfile -File scripts/tests/Test-SidecarBundle.ps1 } },
     @{ name = 'cargo-test-workspace'; run = { cargo test --workspace } },
     @{ name = 'pnpm-typecheck';       run = { pnpm -r typecheck } },
     @{ name = 'pnpm-build';           run = { pnpm -r build } },
