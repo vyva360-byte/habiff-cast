@@ -878,16 +878,20 @@ impl CastDb {
     // ---------- License token ----------
 
     /// Get the persisted license token, if any.
+    ///
+    /// Clearing a license stores SQL NULL. Treat both a missing row and a NULL
+    /// token as `None` so startup can return to Community without surfacing a
+    /// SQLite type error.
     pub fn get_license_token(&self) -> Result<Option<String>, DbError> {
-        let token: Option<String> = self
+        let token: Option<Option<String>> = self
             .conn
             .query_row(
                 "SELECT token FROM license_token WHERE id = 1",
                 params![],
-                |row| row.get(0),
+                |row| row.get::<_, Option<String>>(0),
             )
             .optional()?;
-        Ok(token)
+        Ok(token.flatten())
     }
 
     /// Set or update the persisted license token.

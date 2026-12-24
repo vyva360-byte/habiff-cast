@@ -69,8 +69,9 @@ async fn sidecar_supervisor_leaves_zero_orphans() {
     assert!(supervisor.is_running("mediamtx"));
     assert!(process_alive(pid), "sidecar should be alive after start");
 
-    // On Windows the shell must not leave its ping child behind.
-    let mut children = Vec::new();
+    // On Windows the shell must not leave its ping child behind. The annotation
+    // is needed on Linux, where the cfg-gated assignments are compiled out.
+    let mut children: Vec<u32> = Vec::new();
     #[cfg(windows)]
     {
         let deadline = Instant::now() + Duration::from_secs(2);
