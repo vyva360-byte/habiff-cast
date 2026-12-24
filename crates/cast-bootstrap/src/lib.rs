@@ -17,8 +17,10 @@ pub use doctor::{
     PreflightReport,
 };
 pub use sidecar::{
-    load_sidecar_manifest, process_alive, render_mediamtx_config, restart_backoff, sha256_file,
+    child_pids, ffmpeg_library_env, find_sidecar_manifest, load_sidecar_manifest,
+    load_sidecar_manifest_file, prepend_path_env, process_alive, render_mediamtx_config,
+    resolve_sidecar_entries, resolve_sidecar_entry_path, restart_backoff, sha256_file,
     sha256_hex, tcp_port_is_free, tcp_reachable, udp_port_is_free, verify_sha256_file,
-    BlackFrameDetector, SidecarConfig, SidecarError, SidecarHealth, SidecarManifest, SidecarSpec,
-    SidecarSupervisor,
+    write_mediamtx_config, BlackFrameDetector, SidecarConfig, SidecarError,
+    SidecarFileLocation, SidecarHealth, SidecarManifest, SidecarSpec, SidecarSupervisor,
 };

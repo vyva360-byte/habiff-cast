@@ -5,8 +5,9 @@
 //! exponential backoff, and guarantees clean shutdown with zero orphan
 //! processes.
 
+use std::collections::HashSet;
 use std::net::{SocketAddr, TcpStream, UdpSocket};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -192,13 +193,28 @@ impl SidecarSpec {
     }
 }
 
-/// One entry in the `sidecars.json` manifest shipped next to bundled binaries.
+/// One entry in the `sidecars.json` manifest shipped with the installer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SidecarFileLocation {
+    /// Legacy manifest: resolve relative to the manifest directory.
+    #[default]
+    Auto,
+    /// Tauri externalBin: installed beside the application executable.
+    Executable,
+    /// DLLs/licenses: installed under the Tauri resource directory.
+    Resource,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SidecarManifest {
     pub name: String,
     pub file_name: String,
     pub url: String,
     pub sha256: String,
+    /// Explicit install location. Older manifests omit this and use `Auto`.
+    #[serde(default)]
+    pub location: SidecarFileLocation,
 }
 
 #[derive(Debug, Deserialize)]
@@ -206,14 +222,156 @@ struct SidecarManifestFile {
     sidecars: Vec<SidecarManifest>,
 }
 
-/// Load `sidecars.json` from the sidecar directory.
-pub fn load_sidecar_manifest(dir: &Path) -> Result<Vec<SidecarManifest>, String> {
-    let path = dir.join("sidecars.json");
-    let text = std::fs::read_to_string(&path)
+fn valid_sha256(value: &str) -> bool {
+    let value = value.trim();
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+fn validate_manifest_entry(entry: &SidecarManifest) -> Result<(), String> {
+    if entry.name.trim().is_empty() {
+        return Err("sidecar manifest entry name must not be empty".to_string());
+    }
+    if entry.url.trim().is_empty() {
+        return Err(format!(
+            "invalid manifest entry `{}`: url must not be empty",
+            entry.name
+        ));
+    }
+    if !valid_sha256(&entry.sha256) {
+        return Err(format!(
+            "invalid manifest entry `{}`: sha256 must be 64 hexadecimal characters",
+            entry.name
+        ));
+    }
+    safe_manifest_relative_path(&entry.file_name)
+        .map_err(|err| format!("invalid manifest entry `{}`: {err}", entry.name))?;
+    Ok(())
+}
+
+fn safe_manifest_relative_path(value: &str) -> Result<&Path, String> {
+    if value.is_empty() || value.contains('\0') {
+        return Err("sidecar file_name must be a non-empty relative path".to_string());
+    }
+    let normalized = value.replace('\\', "/");
+    let bytes = normalized.as_bytes();
+    let has_drive_prefix = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if normalized.starts_with('/') || has_drive_prefix {
+        return Err(format!("sidecar file_name must be relative: {value}"));
+    }
+    if normalized
+        .split('/')
+        .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return Err(format!(
+            "sidecar file_name must not contain parent, root or empty components: {value}"
+        ));
+    }
+    Ok(Path::new(value))
+}
+
+/// Load a manifest from an exact path.
+pub fn load_sidecar_manifest_file(path: &Path) -> Result<Vec<SidecarManifest>, String> {
+    let text = std::fs::read_to_string(path)
         .map_err(|err| format!("cannot read {}: {err}", path.display()))?;
     let parsed: SidecarManifestFile =
         serde_json::from_str(&text).map_err(|err| format!("invalid sidecar manifest: {err}"))?;
+    let mut identities = HashSet::new();
+    for entry in &parsed.sidecars {
+        validate_manifest_entry(entry)?;
+        let identity = format!(
+            "{:?}:{}",
+            entry.location,
+            entry.file_name.replace('\\', "/").to_ascii_lowercase()
+        );
+        if !identities.insert(identity) {
+            return Err(format!(
+                "duplicate sidecar manifest file entry `{}` ({:?})",
+                entry.file_name, entry.location
+            ));
+        }
+    }
     Ok(parsed.sidecars)
+}
+
+/// Load `sidecars.json` from the legacy sidecar directory.
+pub fn load_sidecar_manifest(dir: &Path) -> Result<Vec<SidecarManifest>, String> {
+    load_sidecar_manifest_file(&dir.join("sidecars.json"))
+}
+
+/// Find the runtime manifest in either the Tauri resource root or a legacy
+/// flat sidecar directory. `executable_dir` and `resource_dir` may be equal.
+pub fn find_sidecar_manifest(executable_dir: &Path, resource_dir: &Path) -> Option<PathBuf> {
+    let candidates = [
+        resource_dir.join("sidecars.json"),
+        executable_dir.join("sidecars.json"),
+        resource_dir.join("sidecars").join("sidecars.json"),
+        executable_dir.join("sidecars").join("sidecars.json"),
+    ];
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+/// Resolve one manifest entry against the correct installed root.
+///
+/// Explicit `executable` entries live next to the application exe (Tauri
+/// externalBin strips the target triple and installs there). Explicit
+/// `resource` entries live under Tauri's `resource_dir()`. Legacy `auto`
+/// entries remain relative to the manifest's own directory.
+pub fn resolve_sidecar_entry_path(
+    entry: &SidecarManifest,
+    executable_dir: &Path,
+    resource_dir: &Path,
+    manifest_path: &Path,
+) -> Result<PathBuf, String> {
+    let relative = safe_manifest_relative_path(&entry.file_name)
+        .map_err(|err| format!("invalid manifest entry `{}`: {err}", entry.name))?;
+    let root = match entry.location {
+        SidecarFileLocation::Executable => executable_dir,
+        SidecarFileLocation::Resource => resource_dir,
+        SidecarFileLocation::Auto => manifest_path.parent().unwrap_or_else(|| Path::new("")),
+    };
+    Ok(root.join(relative))
+}
+
+/// Resolve every manifest entry to an installed path without reading files.
+pub fn resolve_sidecar_entries(
+    entries: &[SidecarManifest],
+    executable_dir: &Path,
+    resource_dir: &Path,
+    manifest_path: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    entries
+        .iter()
+        .map(|entry| resolve_sidecar_entry_path(entry, executable_dir, resource_dir, manifest_path))
+        .collect()
+}
+
+/// Write a MediaMTX YAML file under a caller-provided writable directory.
+/// Returns the path written; the caller decides whether to launch with it.
+pub fn write_mediamtx_config(directory: &Path, config: &SidecarConfig) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(directory)?;
+    let path = directory.join("mediamtx.yml");
+    std::fs::write(&path, render_mediamtx_config(config))?;
+    Ok(path)
+}
+
+/// Prepend a directory to a PATH-like value using the platform separator.
+pub fn prepend_path_env(directory: &Path, existing: Option<&str>) -> String {
+    let mut paths = vec![directory.to_path_buf()];
+    if let Some(existing) = existing {
+        paths.extend(std::env::split_paths(existing));
+    }
+    std::env::join_paths(paths)
+        .unwrap_or_else(|_| directory.as_os_str().to_owned())
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Build the FFmpeg process environment so a split Windows install can load
+/// the bundled DLLs from the resource directory.
+pub fn ffmpeg_library_env(resource_dir: &Path) -> Vec<(String, String)> {
+    let key = if cfg!(windows) { "PATH" } else { "LD_LIBRARY_PATH" };
+    let existing = std::env::var(key).ok();
+    vec![(key.to_string(), prepend_path_env(resource_dir, existing.as_deref()))]
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +414,31 @@ struct ManagedSidecar {
     pid: Option<u32>,
     restarts: u32,
     ever_started: bool,
+}
+
+#[cfg(windows)]
+fn kill_process_tree(pid: u32) {
+    let _ = std::process::Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+#[cfg(not(windows))]
+fn kill_process_tree(_pid: u32) {}
+
+/// Kill a process and any children it spawned, then wait for the direct child
+/// to be reaped. On Windows, `Child::kill` only terminates the process handle
+/// it owns; `taskkill /T` is needed for shell-wrapped or child-spawning tools
+/// such as FFmpeg and MediaMTX.
+async fn kill_and_reap(child: &mut Child, pid: Option<u32>) {
+    if let Some(pid) = pid {
+        kill_process_tree(pid);
+    }
+    let _ = child.start_kill();
+    let _ = tokio::time::timeout(Duration::from_secs(3), child.wait()).await;
 }
 
 /// Supervises bundled sidecars (MediaMTX, FFmpeg) with clean shutdown.
@@ -421,8 +604,7 @@ impl SidecarSupervisor {
                 continue;
             }
             if let Some(mut old_child) = self.sidecars[index].child.take() {
-                let _ = old_child.start_kill();
-                let _ = tokio::time::timeout(Duration::from_secs(1), old_child.wait()).await;
+                kill_and_reap(&mut old_child, self.sidecars[index].pid).await;
             }
             self.sidecars[index].pid = None;
             let delay = restart_backoff(self.sidecars[index].restarts);
@@ -439,8 +621,7 @@ impl SidecarSupervisor {
     pub async fn shutdown_all(&mut self) {
         for managed in &mut self.sidecars {
             if let Some(mut child) = managed.child.take() {
-                let _ = child.start_kill();
-                let _ = tokio::time::timeout(Duration::from_secs(3), child.wait()).await;
+                kill_and_reap(&mut child, managed.pid).await;
             }
             managed.pid = None;
         }
@@ -451,6 +632,9 @@ impl Drop for SidecarSupervisor {
     fn drop(&mut self) {
         for managed in &mut self.sidecars {
             if let Some(mut child) = managed.child.take() {
+                if let Some(pid) = managed.pid {
+                    kill_process_tree(pid);
+                }
                 let _ = child.start_kill();
             }
         }
@@ -460,6 +644,62 @@ impl Drop for SidecarSupervisor {
 // ---------------------------------------------------------------------------
 // Process / port probes
 // ---------------------------------------------------------------------------
+
+/// Find direct child processes on Windows using the built-in Toolhelp snapshot.
+#[cfg(windows)]
+pub fn child_pids(parent: u32) -> Vec<u32> {
+    use std::mem::size_of;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        size: u32,
+        usage: u32,
+        process_id: u32,
+        default_heap_id: usize,
+        module_id: u32,
+        threads: u32,
+        parent_process_id: u32,
+        priority_class_base: i32,
+        flags: u32,
+        image_file_name: [u16; 260],
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> *mut std::ffi::c_void;
+        fn Process32FirstW(snapshot: *mut std::ffi::c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snapshot: *mut std::ffi::c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
+    }
+
+    const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
+    let mut children = Vec::new();
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot.is_null() || snapshot as isize == -1 {
+            return children;
+        }
+        let mut entry = std::mem::zeroed::<ProcessEntry32W>();
+        entry.size = size_of::<ProcessEntry32W>() as u32;
+        if Process32FirstW(snapshot, &mut entry) != 0 {
+            loop {
+                if entry.parent_process_id == parent {
+                    children.push(entry.process_id);
+                }
+                if Process32NextW(snapshot, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        let _ = CloseHandle(snapshot);
+    }
+    children
+}
+
+#[cfg(not(windows))]
+pub fn child_pids(_parent: u32) -> Vec<u32> {
+    Vec::new()
+}
 
 /// TCP reachability probe against 127.0.0.1.
 pub fn tcp_reachable(port: u16, timeout: Duration) -> bool {

@@ -1,8 +1,9 @@
 use std::net::{TcpListener, UdpSocket};
+use std::path::{Path, PathBuf};
 
 use cast_bootstrap::{
     parse_obs_version, version_at_least, CheckStatus, DoctorConfig, PreflightDoctor,
-    PreflightReport,
+    PreflightReport, SidecarFileLocation,
 };
 use tempfile::TempDir;
 
@@ -192,11 +193,17 @@ fn obs_install_version_checks() {
     let report = PreflightDoctor::new(config.clone()).run_all();
     assert_eq!(report.get("obs_install").unwrap().status, CheckStatus::Warn);
 
-    // No version override + existing executable counts as installed.
+    // No version override + existing executable without version metadata is
+    // fail-closed on Windows (OBS <28 must not pass just because it exists).
     config.is_windows = Some(true);
     config.obs_version_override = None;
     let report = PreflightDoctor::new(config).run_all();
-    assert_eq!(report.get("obs_install").unwrap().status, CheckStatus::Pass);
+    assert_eq!(report.get("obs_install").unwrap().status, CheckStatus::Fail);
+    assert!(report
+        .get("obs_install")
+        .unwrap()
+        .detail
+        .contains("could not be verified"));
 }
 
 #[test]
@@ -289,6 +296,146 @@ fn sidecar_checksum_check_detects_match_and_tamper() {
     std::fs::write(sidecars.join("sidecars.json"), b"{ not json").unwrap();
     let report = PreflightDoctor::new(config).run_all();
     assert_eq!(report.get("sidecar_checksums").unwrap().status, CheckStatus::Fail);
+}
+
+fn write_split_manifest(
+    resource_dir: &Path,
+    entries: &[(&str, &str, SidecarFileLocation)],
+) -> PathBuf {
+    let manifest = serde_json::json!({
+        "sidecars": entries.iter().map(|(name, file_name, location)| {
+            serde_json::json!({
+                "name": name,
+                "file_name": file_name,
+                "url": "https://example.invalid/sidecars.zip",
+                "sha256": "ab".repeat(32),
+                "location": location,
+            })
+        }).collect::<Vec<_>>()
+    });
+    let path = resource_dir.join("sidecars.json");
+    std::fs::create_dir_all(resource_dir).unwrap();
+    std::fs::write(&path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    path
+}
+
+#[test]
+fn installed_layout_requires_manifest_on_windows() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_root, mut config, _ws) = windows_rig();
+    config = config.with_installed_layout(dir.path().join("bin"), dir.path().join("resources"));
+
+    let report = PreflightDoctor::new(config).run_all();
+    let check = report.get("sidecar_checksums").unwrap();
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.auto_fixable);
+    assert!(!report.passed());
+}
+
+#[test]
+fn installed_layout_verifies_split_executable_and_resource_roots() {
+    let dir = tempfile::tempdir().unwrap();
+    let executable_dir = dir.path().join("bin");
+    let resource_dir = dir.path().join("resources");
+    std::fs::create_dir_all(&executable_dir).unwrap();
+    std::fs::create_dir_all(resource_dir.join("sidecars")).unwrap();
+    std::fs::write(executable_dir.join("mediamtx.exe"), b"mediamtx").unwrap();
+    std::fs::write(
+        resource_dir.join("sidecars/avutil-61.dll"),
+        b"avutil",
+    )
+    .unwrap();
+    let manifest_path = write_split_manifest(
+        &resource_dir,
+        &[
+            ("mediamtx", "mediamtx.exe", SidecarFileLocation::Executable),
+            (
+                "ffmpeg/avutil-61.dll",
+                "sidecars/avutil-61.dll",
+                SidecarFileLocation::Resource,
+            ),
+        ],
+    );
+
+    let (_root, mut config, _ws) = windows_rig();
+    config = config.with_installed_layout(executable_dir, resource_dir.clone());
+    config.sidecar_manifest_path = Some(manifest_path);
+    let report = PreflightDoctor::new(config.clone()).run_all();
+    let check = report.get("sidecar_checksums").unwrap();
+    // The placeholder hashes are intentionally wrong; this proves both roots
+    // are read and reported together rather than only the legacy sidecar_dir.
+    assert_eq!(check.status, CheckStatus::Fail, "detail: {}", check.detail);
+    assert!(check.detail.contains("mediamtx.exe checksum mismatch"));
+    assert!(check.detail.contains("sidecars/avutil-61.dll checksum mismatch"));
+
+    // A manifest-only install is valid when its entries hash to the files.
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(resource_dir.join("sidecars.json")).unwrap()).unwrap();
+    let entries = manifest["sidecars"].as_array_mut().unwrap();
+    for entry in entries {
+        let path = match entry["location"].as_str() {
+            Some("executable") => config
+                .sidecar_executable_dir
+                .as_ref()
+                .unwrap()
+                .join(entry["file_name"].as_str().unwrap()),
+            _ => config
+                .sidecar_resource_dir
+                .as_ref()
+                .unwrap()
+                .join(entry["file_name"].as_str().unwrap()),
+        };
+        entry["sha256"] = serde_json::Value::String(
+            cast_bootstrap::sha256_file(&path).unwrap(),
+        );
+    }
+    let manifest_path = config.sidecar_manifest_path.clone().unwrap();
+    std::fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let report = PreflightDoctor::new(config).run_all();
+    assert_eq!(
+        report.get("sidecar_checksums").unwrap().status,
+        CheckStatus::Pass
+    );
+}
+
+#[test]
+fn bundled_ffmpeg_is_used_for_encoder_probe() {
+    let dir = tempfile::tempdir().unwrap();
+    let ffmpeg = dir.path().join("bin/ffmpeg.exe");
+    std::fs::create_dir_all(ffmpeg.parent().unwrap()).unwrap();
+    std::fs::write(&ffmpeg, b"fake ffmpeg").unwrap();
+
+    let (_root, mut config, _ws) = windows_rig();
+    config.ffmpeg_encoders_output = None;
+    config.ffmpeg_library_dir = Some(dir.path().join("resources/sidecars"));
+    config = config.with_bundled_ffmpeg(&ffmpeg);
+    assert_eq!(config.ffmpeg_path, ffmpeg.to_string_lossy().as_ref());
+    assert_eq!(
+        config.ffmpeg_library_dir,
+        Some(dir.path().join("resources/sidecars"))
+    );
+}
+
+#[test]
+fn bundled_ffmpeg_encoder_probe_uses_configured_library_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let ffmpeg = dir.path().join("bin/ffmpeg.exe");
+    let libraries = dir.path().join("resources/sidecars");
+    std::fs::create_dir_all(ffmpeg.parent().unwrap()).unwrap();
+    std::fs::create_dir_all(&libraries).unwrap();
+    std::fs::write(&ffmpeg, b"fake ffmpeg").unwrap();
+    std::fs::write(libraries.join("avutil-61.dll"), b"dll").unwrap();
+
+    let (_root, mut config, _ws) = windows_rig();
+    config.ffmpeg_encoders_output = None;
+    config.ffmpeg_library_dir = Some(libraries.clone());
+    config = config.with_bundled_ffmpeg(&ffmpeg);
+    assert_eq!(config.ffmpeg_path, ffmpeg.to_string_lossy().as_ref());
+    assert_eq!(config.ffmpeg_library_dir, Some(libraries));
+    let env = cast_bootstrap::ffmpeg_library_env(config.ffmpeg_library_dir.as_ref().unwrap());
+    assert_eq!(env.len(), 1);
+    assert!(std::env::split_paths(&env[0].1)
+        .any(|path| path == config.ffmpeg_library_dir.clone().unwrap()));
 }
 
 #[test]

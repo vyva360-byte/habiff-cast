@@ -3,8 +3,11 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use cast_bootstrap::{
-    process_alive, render_mediamtx_config, restart_backoff, sha256_hex, verify_sha256_file,
-    BlackFrameDetector, SidecarConfig, SidecarError, SidecarSpec, SidecarSupervisor,
+    child_pids, ffmpeg_library_env, find_sidecar_manifest, load_sidecar_manifest,
+    load_sidecar_manifest_file, prepend_path_env, process_alive, render_mediamtx_config,
+    resolve_sidecar_entry_path, restart_backoff, sha256_hex, verify_sha256_file,
+    write_mediamtx_config, BlackFrameDetector, SidecarConfig, SidecarError, SidecarFileLocation,
+    SidecarManifest, SidecarSpec, SidecarSupervisor,
 };
 
 fn sleeper_args() -> Vec<String> {
@@ -66,6 +69,24 @@ async fn sidecar_supervisor_leaves_zero_orphans() {
     assert!(supervisor.is_running("mediamtx"));
     assert!(process_alive(pid), "sidecar should be alive after start");
 
+    // On Windows the shell must not leave its ping child behind.
+    let mut children = Vec::new();
+    #[cfg(windows)]
+    {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline {
+            children = child_pids(pid);
+            if !children.is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(
+            !children.is_empty(),
+            "test shell should have spawned an observable child"
+        );
+    }
+
     let health = supervisor.health_check_all().await;
     assert_eq!(health.len(), 1);
     assert_eq!(health[0].name, "mediamtx");
@@ -82,6 +103,20 @@ async fn sidecar_supervisor_leaves_zero_orphans() {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     assert!(!process_alive(pid), "sidecar pid {pid} must not survive shutdown");
+
+    #[cfg(windows)]
+    {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline && children.iter().any(|child| process_alive(*child)) {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        for child in children {
+            assert!(
+                !process_alive(child),
+                "child pid {child} must not survive parent shutdown"
+            );
+        }
+    }
 }
 
 #[tokio::test]
@@ -314,4 +349,141 @@ fn sidecar_spec_builders() {
     assert_eq!(spec.health_tcp_port, Some(4456));
     assert_eq!(spec.checksum_sha256.as_deref(), Some("abc"));
     assert_eq!(spec.env, vec![("CAST_SIDECAR".to_string(), "1".to_string())]);
+}
+
+fn manifest_entry(
+    name: &str,
+    file_name: &str,
+    location: SidecarFileLocation,
+) -> SidecarManifest {
+    SidecarManifest {
+        name: name.to_string(),
+        file_name: file_name.to_string(),
+        url: "https://example.invalid/sidecar.zip".to_string(),
+        sha256: "ab".repeat(32),
+        location,
+    }
+}
+
+#[test]
+fn split_manifest_resolves_executable_and_resource_roots() {
+    let dir = tempfile::tempdir().unwrap();
+    let executable_dir = dir.path().join("bin");
+    let resource_dir = dir.path().join("resources");
+    std::fs::create_dir_all(&executable_dir).unwrap();
+    std::fs::create_dir_all(resource_dir.join("sidecars")).unwrap();
+    let manifest_path = resource_dir.join("sidecars.json");
+    std::fs::write(
+        &manifest_path,
+        r#"{"sidecars":[
+            {"name":"ffmpeg","file_name":"ffmpeg.exe","url":"https://example.invalid/ffmpeg.zip","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","location":"executable"},
+            {"name":"ffmpeg/avutil-61.dll","file_name":"sidecars/avutil-61.dll","url":"https://example.invalid/ffmpeg.zip","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","location":"resource"}
+        ]}"#,
+    )
+    .unwrap();
+
+    let entries = load_sidecar_manifest_file(&manifest_path).unwrap();
+    assert_eq!(
+        resolve_sidecar_entry_path(&entries[0], &executable_dir, &resource_dir, &manifest_path)
+            .unwrap(),
+        executable_dir.join("ffmpeg.exe")
+    );
+    assert_eq!(
+        resolve_sidecar_entry_path(&entries[1], &executable_dir, &resource_dir, &manifest_path)
+            .unwrap(),
+        resource_dir.join("sidecars/avutil-61.dll")
+    );
+    assert_eq!(
+        find_sidecar_manifest(&executable_dir, &resource_dir),
+        Some(manifest_path)
+    );
+}
+
+#[test]
+fn split_manifest_rejects_unsafe_and_absolute_file_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest_path = dir.path().join("sidecars.json");
+    for file_name in [
+        "../escape.dll",
+        "C:/escape.dll",
+        "/absolute.dll",
+        "sidecars\\..\\escape.dll",
+    ] {
+        std::fs::write(
+            &manifest_path,
+            format!(
+                r#"{{"sidecars":[{{"name":"bad","file_name":"{file_name}","url":"https://example.invalid/x.zip","sha256":"{}","location":"resource"}}]}}"#,
+                "ab".repeat(32)
+            ),
+        )
+        .unwrap();
+        let error = load_sidecar_manifest_file(&manifest_path).unwrap_err();
+        assert!(
+            error.contains("invalid manifest entry"),
+            "{file_name} produced {error}"
+        );
+    }
+}
+
+#[test]
+fn legacy_manifest_defaults_to_manifest_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest_path = dir.path().join("sidecars.json");
+    std::fs::write(
+        &manifest_path,
+        format!(
+            r#"{{"sidecars":[{{"name":"ffmpeg","file_name":"ffmpeg.bin","url":"https://example.invalid/x.zip","sha256":"{}"}}]}}"#,
+            "ab".repeat(32)
+        ),
+    )
+    .unwrap();
+    let entries = load_sidecar_manifest(&dir.path()).unwrap();
+    assert_eq!(entries[0].location, SidecarFileLocation::Auto);
+    assert_eq!(
+        resolve_sidecar_entry_path(&entries[0], Path::new("unused"), Path::new("unused"), &manifest_path)
+            .unwrap(),
+        dir.path().join("ffmpeg.bin")
+    );
+}
+
+#[test]
+fn mediamtx_config_is_written_under_writable_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("app-data/sidecars");
+    let path = write_mediamtx_config(&target, &SidecarConfig::default()).unwrap();
+    assert_eq!(path, target.join("mediamtx.yml"));
+    let text = std::fs::read_to_string(path).unwrap();
+    assert!(text.contains("srtAddress: :8890"));
+    assert!(text.contains("webrtcAddress: :8889"));
+}
+
+#[test]
+fn ffmpeg_environment_prepends_resource_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let resource = dir.path().join("resources/sidecars");
+    std::fs::create_dir_all(&resource).unwrap();
+    let existing = std::env::join_paths([dir.path().join("bin")]).unwrap();
+    let existing = existing.to_string_lossy().into_owned();
+    let value = prepend_path_env(&resource, Some(&existing));
+    let parts: Vec<_> = std::env::split_paths(&value).collect();
+    assert_eq!(parts.first(), Some(&resource));
+    assert!(parts.iter().any(|path| path == &dir.path().join("bin")));
+
+    let env = ffmpeg_library_env(&resource);
+    assert_eq!(env.len(), 1);
+    let (key, value) = &env[0];
+    if cfg!(windows) {
+        assert_eq!(key, "PATH");
+    } else {
+        assert_eq!(key, "LD_LIBRARY_PATH");
+    }
+    assert!(std::env::split_paths(value)
+        .any(|path| path == resource));
+}
+
+#[test]
+fn manifest_entry_helpers_keep_explicit_locations() {
+    let entry = manifest_entry("ffmpeg", "ffmpeg.exe", SidecarFileLocation::Executable);
+    assert_eq!(entry.location, SidecarFileLocation::Executable);
+    assert_eq!(entry.file_name, "ffmpeg.exe");
 }

@@ -1581,6 +1581,17 @@ pub fn run_preflight(state: &AppState) -> Result<PreflightReport, DesktopError> 
     Ok(report)
 }
 
+/// Snapshot of the active Doctor configuration for shell-side setup.
+pub fn doctor_config(state: &AppState) -> DoctorConfig {
+    state.inner.lock().doctor_config.clone()
+}
+
+/// Configure Doctor for the installed application layout. Called by the Tauri
+/// shell before it starts the sidecar runtime.
+pub fn configure_doctor(state: &AppState, config: DoctorConfig) {
+    state.inner.lock().doctor_config = config;
+}
+
 /// Attempt the automatic fix for a preflight check, then rerun the report.
 pub fn fix_dependency(state: &AppState, check_id: &str) -> Result<FixResult, DesktopError> {
     let mut core = state.inner.lock();
@@ -1869,11 +1880,16 @@ mod tests {
             srt_port: 8890,
             ffmpeg_path: "ffmpeg".to_string(),
             sidecar_dir: root.join("sidecars"),
+            sidecar_resource_dir: Some(root.join("resources")),
+            sidecar_executable_dir: Some(root.join("bin")),
+            sidecar_manifest_path: None,
+            sidecar_manifest_required: false,
             virtual_audio_path: root.join("vbcable"),
             port_probe_timeout_ms: 40,
             obs_min_version: (28, 0, 0),
             obs_version_override: None,
             ffmpeg_encoders_output: Some("h264_nvenc av1_nvenc".to_string()),
+            ffmpeg_library_dir: Some(root.join("resources/sidecars")),
             is_windows: Some(false),
         }
     }
