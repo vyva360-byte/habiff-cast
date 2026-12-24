@@ -589,7 +589,6 @@ export class LocalEngine implements DesktopBridge {
     const program = this.programMatch();
     const seconds = clamp(durationSecs ?? 15, 1, 60);
     const id = `clip-${randomHex(10)}`;
-    const filePath = `clips/${program.match_id}/${id}.mp4`;
     const item: ReplayItem = {
       id,
       match_id: program.match_id,
@@ -597,19 +596,21 @@ export class LocalEngine implements DesktopBridge {
       label: `${program.blue.name} vs ${program.orange.name} · ${seconds.toFixed(0)}s replay`,
       duration_ms: Math.round(seconds * 1000),
       slow_mo: true,
-      file_path: filePath,
+      file_path: '',
       created_at_ms: this.nextTs(),
-      r2_key: filePath,
+      r2_key: null,
+      save_status: 'pending',
+      save_error: null,
     };
     this.state.replays.unshift(item);
     this.pushEvent(
       this.makeEvent(
         program.match_id,
         'replay_tagged',
-        `REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trimmed ${seconds.toFixed(0)}s clip (0.6x slow-mo queued) → R2 upload + Sundial 9:16 ready`,
+        `REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trim ${seconds.toFixed(0)}s clip (0.6x slow-mo queued)`,
         {
           replay_tag: true,
-          payload: { duration_ms: Math.round(seconds * 1000), slow_mo: 0.6, r2_key: filePath },
+          payload: { clip_id: id, duration_ms: Math.round(seconds * 1000), slow_mo: 0.6 },
         },
       ),
     );

@@ -127,6 +127,8 @@ export interface ReplayItem {
   file_path: string;
   created_at_ms: number;
   r2_key: string | null;
+  save_status: 'pending' | 'processing' | 'saved' | 'processed' | 'failed';
+  save_error: string | null;
 }
 
 export interface VdoLink {

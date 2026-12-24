@@ -19,7 +19,8 @@ pub mod types;
 
 pub use clock::{ClockPhase, ClockState, ClockStateMachine, ClockTransition};
 pub use db::{
-    CastDb, DbError, ProfileSnapshot, ReplayClipRecord, SoundboardPadRecord, VdoRoomRecord,
+    CastDb, DbError, ProfileSnapshot, ReplayClipRecord, ReplayOutboxRecord, ReplayOutboxStatus,
+    ReplayOutboxStore, SoundboardPadRecord, VdoRoomRecord,
 };
 pub use events::{BroadcastEvent, BroadcastEventKind, EventBus};
 pub use heat::{compute_heat, heat_level, HeatLevel, RedZoneHeatScore};

@@ -46,12 +46,13 @@ pub struct ObsActionResult {
 pub trait ObsBridge: Send + Sync {
     async fn take(&self, request: TakeMacroRequest) -> Result<ObsActionResult, String>;
     async fn set_panic(&self, active: bool, reason: &str) -> Result<ObsActionResult, String>;
+    /// Save the replay buffer and return OBS's authoritative saved-file receipt.
     async fn save_replay(
         &self,
         match_id: &str,
         event_type: &str,
         player: &str,
-    ) -> Result<ObsActionResult, String>;
+    ) -> Result<ReplayRequest, String>;
     fn status(&self) -> ObsStatus;
 }
 
@@ -66,6 +67,13 @@ fn result(action: &str, detail: impl Into<String>) -> ObsActionResult {
 /// with exponential backoff, so the desktop app stays usable with OBS closed.
 pub struct LiveObsBridge {
     controller: tokio::sync::Mutex<ObsController<ObwsTransport>>,
+    /// One replay save at a time so each OBS saved-path event is matched to the
+    /// correct durable tag. This lock is separate from the controller so a
+    /// 15-second save receipt wait can never block PANIC or TAKE.
+    replay_gate: tokio::sync::Mutex<()>,
+    /// Dedicated OBS connection used only for replay saves, so event streams
+    /// do not compete with controller request/response traffic.
+    replay_controller: tokio::sync::Mutex<ObsController<ObwsTransport>>,
     status: Arc<Mutex<ObsStatus>>,
 }
 
@@ -76,8 +84,18 @@ impl LiveObsBridge {
             config.port,
             config.password.clone(),
         );
+        let replay_transport = ObwsTransport::new(
+            config.host.clone(),
+            config.port,
+            config.password.clone(),
+        );
         Self {
-            controller: tokio::sync::Mutex::new(ObsController::new(transport, config)),
+            controller: tokio::sync::Mutex::new(ObsController::new(transport, config.clone())),
+            replay_gate: tokio::sync::Mutex::new(()),
+            replay_controller: tokio::sync::Mutex::new(ObsController::new(
+                replay_transport,
+                config,
+            )),
             status: Arc::new(Mutex::new(ObsStatus::default())),
         }
     }
@@ -190,24 +208,28 @@ impl ObsBridge for LiveObsBridge {
         match_id: &str,
         event_type: &str,
         player: &str,
-    ) -> Result<ObsActionResult, String> {
-        let mut controller = self.controller.lock().await;
+    ) -> Result<ReplayRequest, String> {
+        // Serialize saves so concurrent replay tags cannot claim each other's
+        // OBS ReplayBufferSaved events. PANIC/TAKE use the separate controller
+        // mutex and remain responsive while this waits.
+        let _replay_guard = self.replay_gate.lock().await;
+        let mut controller = self.replay_controller.lock().await;
         match controller
             .save_replay_buffer_with_tag(match_id, event_type, player)
             .await
         {
-            Ok(ReplayRequest {
-                match_id,
-                event_type,
-                player,
-                ..
-            }) => {
-                let player_label = if player.is_empty() { "n/a" } else { player.as_str() };
+            Ok(receipt) => {
+                let player_label = if receipt.player.is_empty() {
+                    "n/a"
+                } else {
+                    receipt.player.as_str()
+                };
                 let detail = format!(
-                    "replay buffer saved for {match_id} ({event_type}, player: {player_label})"
+                    "replay buffer saved for {} ({}, player: {player_label}) -> {}",
+                    receipt.match_id, receipt.event_type, receipt.saved_path
                 );
-                self.record(true, detail.clone(), None);
-                Ok(result("save_replay", detail))
+                self.record(true, detail, None);
+                Ok(receipt)
             }
             Err(err) => Err(self.record_error("save_replay", err.to_string())),
         }
@@ -275,8 +297,20 @@ impl ObsBridge for MockObsBridge {
         match_id: &str,
         event_type: &str,
         player: &str,
-    ) -> Result<ObsActionResult, String> {
-        self.push(format!("replay:{match_id}:{event_type}:{player}"))
+    ) -> Result<ReplayRequest, String> {
+        self.push(format!("replay:{match_id}:{event_type}:{player}"))?;
+        let saved_path = format!(
+            "replays/{match_id}/{event_type}-{}.mp4",
+            self.calls().len()
+        );
+        Ok(ReplayRequest {
+            tag: format!("{match_id}:{event_type}:{player}"),
+            match_id: match_id.to_string(),
+            event_type: event_type.to_string(),
+            player: player.to_string(),
+            requested_at_ms: cast_schema::types::now_ms(),
+            saved_path,
+        })
     }
 
     fn status(&self) -> ObsStatus {

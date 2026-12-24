@@ -101,6 +101,27 @@ CREATE TABLE IF NOT EXISTS replay_clips (
     created_at_ms INTEGER NOT NULL
 );
 
+-- Durable replay handoff. A tag is written here before OBS is asked to save;
+-- Pro (or the free local path) claims pending rows and reports completion.
+-- A crash between OBS SaveReplayBuffer and completion leaves a recoverable row.
+CREATE TABLE IF NOT EXISTS replay_outbox (
+    id TEXT PRIMARY KEY,
+    match_id TEXT NOT NULL,
+    event_id TEXT,
+    event_type TEXT NOT NULL,
+    player TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    saved_path TEXT,
+    payload_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_replay_outbox_pending
+    ON replay_outbox(status, created_at_ms);
+
 CREATE TABLE IF NOT EXISTS soundboard_pads (
     id TEXT PRIMARY KEY,
     label TEXT NOT NULL,
@@ -132,6 +153,87 @@ pub struct ReplayClipRecord {
     pub slow_mo: bool,
     pub r2_key: Option<String>,
     pub created_at_ms: i64,
+}
+
+/// Durable replay handoff. A tag is written here before OBS is asked to save;
+/// Pro (or the free local path) claims pending rows and reports completion.
+/// A crash between OBS SaveReplayBuffer and completion leaves a recoverable row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplayOutboxRecord {
+    pub id: String,
+    pub match_id: String,
+    pub event_id: Option<String>,
+    pub event_type: String,
+    pub player: String,
+    pub duration_ms: i64,
+    /// Real file path returned by OBS after SaveReplayBuffer completed.
+    pub saved_path: Option<String>,
+    pub payload_json: String,
+    /// `pending`, `processing`, `saved`, `processed`, or `failed`.
+    pub status: String,
+    pub attempts: u32,
+    pub last_error: Option<String>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+/// Lifecycle state for a durable replay handoff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReplayOutboxStatus {
+    Pending,
+    Processing,
+    Saved,
+    Processed,
+    Failed,
+}
+
+impl ReplayOutboxStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Processing => "processing",
+            Self::Saved => "saved",
+            Self::Processed => "processed",
+            Self::Failed => "failed",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "pending" => Some(Self::Pending),
+            "processing" => Some(Self::Processing),
+            "saved" => Some(Self::Saved),
+            "processed" => Some(Self::Processed),
+            "failed" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+
+/// Storage contract used by the public outbox writer and Pro's consumer.
+///
+/// Implementations must make `claim` atomic so two workers cannot process the
+/// same replay. Re-claiming a `failed` row is the retry path; `complete` and
+/// `fail` are idempotent.
+pub trait ReplayOutboxStore: Send {
+    fn enqueue_replay_outbox(&self, record: &ReplayOutboxRecord) -> Result<(), DbError>;
+    fn get_replay_outbox(&self, id: &str) -> Result<Option<ReplayOutboxRecord>, DbError>;
+    fn list_pending_replay_outbox(&self) -> Result<Vec<ReplayOutboxRecord>, DbError>;
+    fn claim_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError>;
+    fn mark_replay_outbox_saved(
+        &self,
+        id: &str,
+        saved_path: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError>;
+    fn complete_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError>;
+    fn fail_replay_outbox(
+        &self,
+        id: &str,
+        error: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError>;
 }
 
 /// Soundboard pad definition.
@@ -522,6 +624,147 @@ impl CastDb {
         Ok(record)
     }
 
+    // ---------- Replay outbox ----------
+
+    fn replay_outbox_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReplayOutboxRecord> {
+        Ok(ReplayOutboxRecord {
+            id: row.get(0)?,
+            match_id: row.get(1)?,
+            event_id: row.get(2)?,
+            event_type: row.get(3)?,
+            player: row.get(4)?,
+            duration_ms: row.get(5)?,
+            saved_path: row.get(6)?,
+            payload_json: row.get(7)?,
+            status: row.get(8)?,
+            attempts: row.get::<_, i64>(9)?.max(0) as u32,
+            last_error: row.get(10)?,
+            created_at_ms: row.get(11)?,
+            updated_at_ms: row.get(12)?,
+        })
+    }
+
+    /// Insert a replay handoff before any OBS side effect is attempted.
+    pub fn enqueue_replay_outbox(&self, record: &ReplayOutboxRecord) -> Result<(), DbError> {
+        self.conn.execute(
+            "INSERT INTO replay_outbox
+             (id, match_id, event_id, event_type, player, duration_ms, saved_path,
+              payload_json, status, attempts, last_error, created_at_ms, updated_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+             ON CONFLICT(id) DO NOTHING",
+            params![
+                record.id,
+                record.match_id,
+                record.event_id,
+                record.event_type,
+                record.player,
+                record.duration_ms,
+                record.saved_path,
+                record.payload_json,
+                record.status,
+                record.attempts as i64,
+                record.last_error,
+                record.created_at_ms,
+                record.updated_at_ms,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_replay_outbox(&self, id: &str) -> Result<Option<ReplayOutboxRecord>, DbError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT id, match_id, event_id, event_type, player, duration_ms, saved_path,
+                        payload_json, status, attempts, last_error, created_at_ms, updated_at_ms
+                 FROM replay_outbox WHERE id = ?1",
+                params![id],
+                Self::replay_outbox_from_row,
+            )
+            .optional()?)
+    }
+
+    /// Recover every replay that has not reached a terminal state. `processing`
+    /// is included because a process can die while Pro owns the row.
+    pub fn list_pending_replay_outbox(&self) -> Result<Vec<ReplayOutboxRecord>, DbError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, match_id, event_id, event_type, player, duration_ms, saved_path,
+                    payload_json, status, attempts, last_error, created_at_ms, updated_at_ms
+             FROM replay_outbox
+             WHERE status IN ('pending', 'processing', 'saved', 'failed')
+             ORDER BY created_at_ms ASC, id ASC",
+        )?;
+        let rows = stmt.query_map([], Self::replay_outbox_from_row)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    /// Claim one saved replay for Pro processing. Returns false when another
+    /// worker already claimed it. `processing` rows are recoverable only after
+    /// the stale-claim window, so two live workers cannot both render a clip.
+    pub fn claim_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError> {
+        // Pro may only consume media that OBS actually saved. A saved clip
+        // stays retryable after a render/upload failure; processed is terminal.
+        let stale_before = now_ms.saturating_sub(120_000);
+        let changed = self.conn.execute(
+            "UPDATE replay_outbox
+             SET status = 'processing', attempts = attempts + 1, updated_at_ms = ?2
+             WHERE id = ?1
+               AND saved_path IS NOT NULL
+               AND (
+                 status IN ('saved', 'failed')
+                 OR (status = 'processing' AND updated_at_ms <= ?3)
+               )",
+            params![id, now_ms, stale_before],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// Attach OBS's real saved path and make the row eligible for rendering.
+    /// Completed rows are terminal and must never be reopened.
+    pub fn mark_replay_outbox_saved(
+        &self,
+        id: &str,
+        saved_path: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError> {
+        let changed = self.conn.execute(
+            "UPDATE replay_outbox
+             SET status = 'saved', saved_path = ?2, last_error = NULL, updated_at_ms = ?3
+             WHERE id = ?1 AND status IN ('pending', 'saved', 'failed')",
+            params![id, saved_path, now_ms],
+        )?;
+        Ok(changed == 1)
+    }
+
+    pub fn complete_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError> {
+        let changed = self.conn.execute(
+            "UPDATE replay_outbox
+             SET status = 'processed', last_error = NULL, updated_at_ms = ?2
+             WHERE id = ?1 AND status IN ('saved', 'processing', 'failed')",
+            params![id, now_ms],
+        )?;
+        Ok(changed == 1)
+    }
+
+    pub fn fail_replay_outbox(
+        &self,
+        id: &str,
+        error: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError> {
+        let changed = self.conn.execute(
+            "UPDATE replay_outbox
+             SET status = 'failed', last_error = ?2, updated_at_ms = ?3
+             WHERE id = ?1 AND status IN ('pending', 'saved', 'processing', 'failed')",
+            params![id, error, now_ms],
+        )?;
+        Ok(changed == 1)
+    }
+
     // ---------- Replay clips ----------
 
     pub fn save_replay_clip(&self, clip: &ReplayClipRecord) -> Result<(), DbError> {
@@ -641,6 +884,46 @@ impl CastDb {
             self.upsert_soundboard_pad(pad)?;
         }
         Ok(())
+    }
+}
+
+impl ReplayOutboxStore for CastDb {
+    fn enqueue_replay_outbox(&self, record: &ReplayOutboxRecord) -> Result<(), DbError> {
+        CastDb::enqueue_replay_outbox(self, record)
+    }
+
+    fn get_replay_outbox(&self, id: &str) -> Result<Option<ReplayOutboxRecord>, DbError> {
+        CastDb::get_replay_outbox(self, id)
+    }
+
+    fn list_pending_replay_outbox(&self) -> Result<Vec<ReplayOutboxRecord>, DbError> {
+        CastDb::list_pending_replay_outbox(self)
+    }
+
+    fn claim_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError> {
+        CastDb::claim_replay_outbox(self, id, now_ms)
+    }
+
+    fn mark_replay_outbox_saved(
+        &self,
+        id: &str,
+        saved_path: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError> {
+        CastDb::mark_replay_outbox_saved(self, id, saved_path, now_ms)
+    }
+
+    fn complete_replay_outbox(&self, id: &str, now_ms: i64) -> Result<bool, DbError> {
+        CastDb::complete_replay_outbox(self, id, now_ms)
+    }
+
+    fn fail_replay_outbox(
+        &self,
+        id: &str,
+        error: &str,
+        now_ms: i64,
+    ) -> Result<bool, DbError> {
+        CastDb::fail_replay_outbox(self, id, error, now_ms)
     }
 }
 
@@ -851,6 +1134,48 @@ mod tests {
         assert_eq!(pads.len(), 1);
         assert_eq!(pads[0].label, "Goal Horn");
         assert!((pads[0].gain - 0.9).abs() < 1e-5);
+    }
+
+    #[test]
+    fn replay_outbox_recovers_and_claims_saved_work_once() {
+        let db = CastDb::open_in_memory().unwrap();
+        let record = ReplayOutboxRecord {
+            id: "clip-1".into(),
+            match_id: "m1".into(),
+            event_id: Some("evt-1".into()),
+            event_type: "replay_tagged".into(),
+            player: String::new(),
+            duration_ms: 14_000,
+            saved_path: None,
+            payload_json: "{\"slow_mo\":0.6}".into(),
+            status: ReplayOutboxStatus::Pending.as_str().into(),
+            attempts: 0,
+            last_error: None,
+            created_at_ms: 10,
+            updated_at_ms: 10,
+        };
+        db.enqueue_replay_outbox(&record).unwrap();
+        assert_eq!(db.list_pending_replay_outbox().unwrap(), vec![record.clone()]);
+        assert!(!db.claim_replay_outbox("clip-1", 11).unwrap(), "pending has no OBS media");
+        assert!(db.mark_replay_outbox_saved("clip-1", "C:/replays/clip-1.mp4", 12).unwrap());
+        let saved = db.get_replay_outbox("clip-1").unwrap().unwrap();
+        assert_eq!(saved.status, ReplayOutboxStatus::Saved.as_str());
+        assert_eq!(saved.saved_path.as_deref(), Some("C:/replays/clip-1.mp4"));
+        assert!(db.claim_replay_outbox("clip-1", 13).unwrap());
+        assert!(!db.claim_replay_outbox("clip-1", 14).unwrap(), "claim is atomic");
+        assert_eq!(
+            db.get_replay_outbox("clip-1").unwrap().unwrap().attempts,
+            1
+        );
+        assert!(db.fail_replay_outbox("clip-1", "ffmpeg exited 1", 15).unwrap());
+        assert_eq!(db.list_pending_replay_outbox().unwrap().len(), 1);
+        assert!(db.claim_replay_outbox("clip-1", 16).unwrap(), "failed work retries");
+        assert!(db.complete_replay_outbox("clip-1", 17).unwrap());
+        assert!(db.list_pending_replay_outbox().unwrap().is_empty());
+        assert_eq!(
+            db.get_replay_outbox("clip-1").unwrap().unwrap().status,
+            ReplayOutboxStatus::Processed.as_str()
+        );
     }
 
     #[test]

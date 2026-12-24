@@ -60,7 +60,10 @@ pub trait ObsTransport: Send {
     async fn input_muted(&mut self, input: &str) -> Result<bool, TransportError>;
 
     async fn trigger_studio_transition(&mut self) -> Result<(), TransportError>;
-    async fn save_replay_buffer(&mut self) -> Result<(), TransportError>;
+    /// Ask OBS to save its replay buffer and return the path of the file OBS
+    /// wrote. The path is required for real-media work downstream: callers must
+    /// never invent a local filename.
+    async fn save_replay_buffer(&mut self) -> Result<String, TransportError>;
 }
 
 fn tp(err: obws::error::Error) -> TransportError {
@@ -218,7 +221,37 @@ impl ObsTransport for ObwsTransport {
         self.client()?.transitions().trigger().await.map_err(tp)
     }
 
-    async fn save_replay_buffer(&mut self) -> Result<(), TransportError> {
-        self.client()?.replay_buffer().save().await.map_err(tp)
+    async fn save_replay_buffer(&mut self) -> Result<String, TransportError> {
+        let client = self.client()?;
+        // Subscribe before issuing the request. obs-websocket emits
+        // ReplayBufferSaved as soon as the file is final, so subscribing after
+        // SaveReplayBuffer can miss a fast save entirely.
+        let mut events = client.events().map_err(tp)?;
+        client.replay_buffer().save().await.map_err(tp)?;
+        // SaveReplayBuffer returns before the file is finalized. The authoritative
+        // path arrives on the ReplayBufferSaved event (savedReplayPath), so wait
+        // for that specific event instead of racing GetLastReplayBufferReplay.
+        use futures_util::StreamExt;
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
+        loop {
+            let next = tokio::time::timeout_at(deadline, events.next())
+                .await
+                .map_err(|_| {
+                    TransportError(
+                        "OBS did not report ReplayBufferSaved within 15s".to_string(),
+                    )
+                })?;
+            match next {
+                Some(obws::events::Event::ReplayBufferSaved { path }) => {
+                    return Ok(path.to_string_lossy().to_string())
+                }
+                Some(_) => continue,
+                None => {
+                    return Err(TransportError(
+                        "OBS event stream closed before ReplayBufferSaved".to_string(),
+                    ))
+                }
+            }
+        }
     }
 }

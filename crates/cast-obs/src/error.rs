@@ -21,4 +21,10 @@ pub enum ObsError {
 
     #[error("reconnect failed after {attempts} attempt(s): {last_error}")]
     ReconnectFailed { attempts: u32, last_error: String },
+
+    #[error("timed out waiting for OBS ReplayBufferSaved receipt after {timeout_ms} ms")]
+    ReplayReceiptTimeout { timeout_ms: u64 },
+
+    #[error("OBS replay save receipt unavailable: {0}")]
+    ReplayReceipt(String),
 }

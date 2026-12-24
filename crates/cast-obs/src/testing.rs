@@ -60,6 +60,8 @@ pub struct MockTransport {
     pub stinger_transition: Option<(String, u64)>,
     pub input_settings: Vec<(String, Value)>,
     pub replay_saves: u32,
+    /// Directory used to construct the simulated saved replay path.
+    pub replay_dir: std::path::PathBuf,
     pub calls: Vec<ObsCall>,
 }
 
@@ -89,6 +91,7 @@ impl Default for MockTransport {
             stinger_transition: None,
             input_settings: Vec::new(),
             replay_saves: 0,
+            replay_dir: std::path::PathBuf::from("replays"),
             calls: Vec::new(),
         }
     }
@@ -289,11 +292,15 @@ impl ObsTransport for MockTransport {
         Ok(())
     }
 
-    async fn save_replay_buffer(&mut self) -> Result<(), TransportError> {
+    async fn save_replay_buffer(&mut self) -> Result<String, TransportError> {
         self.require_connected()?;
         self.calls.push(ObsCall::SaveReplayBuffer);
         self.replay_saves += 1;
-        Ok(())
+        Ok(self
+            .replay_dir
+            .join(format!("replay-{:04}.mp4", self.replay_saves))
+            .to_string_lossy()
+            .to_string())
     }
 }
 

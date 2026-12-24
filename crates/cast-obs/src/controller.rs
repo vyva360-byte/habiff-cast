@@ -163,7 +163,7 @@ pub struct ClearPanicReceipt {
     pub elapsed_ms: u64,
 }
 
-/// Replay buffer save request with its tag metadata.
+/// Replay buffer save receipt with its tag metadata and the real OBS file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReplayRequest {
     pub tag: String,
@@ -171,6 +171,8 @@ pub struct ReplayRequest {
     pub event_type: String,
     pub player: String,
     pub requested_at_ms: i64,
+    /// File path reported by OBS after the Replay Buffer was written.
+    pub saved_path: String,
 }
 
 /// Connection state of the controller.
@@ -616,13 +618,14 @@ impl<T: ObsTransport> ObsController<T> {
         player: &str,
     ) -> Result<ReplayRequest, ObsError> {
         self.ensure_connected().await?;
-        self.transport.save_replay_buffer().await?;
+        let saved_path = self.transport.save_replay_buffer().await?;
         Ok(ReplayRequest {
             tag: format!("{match_id}:{event_type}:{player}"),
             match_id: match_id.to_string(),
             event_type: event_type.to_string(),
             player: player.to_string(),
             requested_at_ms: cast_schema::types::now_ms(),
+            saved_path,
         })
     }
 }

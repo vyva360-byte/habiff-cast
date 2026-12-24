@@ -19,7 +19,10 @@ use std::sync::Arc;
 use cast_audio::{SoundboardEngine, SoundboardPad, ThreadedAudioBackend};
 use cast_bootstrap::{DoctorConfig, PreflightDoctor, PreflightReport};
 use cast_hardware::{render_deck_grid, DeckKeyState};
-use cast_schema::db::{CastDb, ReplayClipRecord, SoundboardPadRecord, VdoRoomRecord};
+use cast_schema::db::{
+    CastDb, ReplayClipRecord, ReplayOutboxRecord, ReplayOutboxStatus, ReplayOutboxStore,
+    SoundboardPadRecord, VdoRoomRecord,
+};
 use cast_schema::events::{BroadcastEvent, BroadcastEventKind};
 use cast_schema::types::now_ms;
 use cast_schema::{
@@ -91,9 +94,26 @@ pub struct ReplayItem {
     pub label: String,
     pub duration_ms: i64,
     pub slow_mo: bool,
+    /// Real OBS saved path once the save has completed. Empty while pending.
     pub file_path: String,
     pub created_at_ms: i64,
     pub r2_key: Option<String>,
+    /// `pending`, `processing`, `saved`, `processed`, or `failed`.
+    pub save_status: String,
+    pub save_error: Option<String>,
+}
+
+/// Parameters for a durable replay tag reservation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReplayTag {
+    pub id: String,
+    pub match_id: String,
+    pub event_id: Option<String>,
+    pub duration_ms: i64,
+    pub payload_json: String,
+    pub label: String,
+    pub slow_mo: bool,
+    pub created_at_ms: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -482,8 +502,73 @@ impl CoreState {
                     file_path: clip.file_path,
                     created_at_ms: clip.created_at_ms,
                     r2_key: clip.r2_key,
+                    save_status: ReplayOutboxStatus::Processed.as_str().to_string(),
+                    save_error: None,
                 });
             }
+        }
+        // Recover replay intents that were persisted but had not reached a
+        // terminal state when the app stopped. Pro consumes the same records.
+        // `processing` means a consumer died mid-render; reset it to the last
+        // durable stage before showing it as retryable.
+        for record in db.list_pending_replay_outbox()? {
+            if replays.iter().any(|item| item.id == record.id) {
+                continue;
+            }
+            let payload: serde_json::Value =
+                serde_json::from_str(&record.payload_json).unwrap_or_else(|_| json!({}));
+            let status = if record.status == ReplayOutboxStatus::Processing.as_str() {
+                if record.saved_path.is_some() {
+                    let _ = db.mark_replay_outbox_saved(
+                        &record.id,
+                        record.saved_path.as_deref().unwrap_or_default(),
+                        record.updated_at_ms,
+                    );
+                    ReplayOutboxStatus::Saved.as_str()
+                } else {
+                    let _ = db.fail_replay_outbox(
+                        &record.id,
+                        "replay processing was interrupted before OBS saved media",
+                        record.updated_at_ms,
+                    );
+                    ReplayOutboxStatus::Failed.as_str()
+                }
+            } else {
+                record.status.as_str()
+            };
+            let label = payload
+                .get("payload")
+                .and_then(|inner| inner.get("label"))
+                .and_then(|v| v.as_str())
+                .or_else(|| payload.get("label").and_then(|v| v.as_str()))
+                .unwrap_or("Replay save pending")
+                .to_string();
+            replays.push(ReplayItem {
+                id: record.id.clone(),
+                match_id: record.match_id.clone(),
+                event_id: record.event_id.clone(),
+                label,
+                duration_ms: record.duration_ms,
+                slow_mo: payload
+                    .get("payload")
+                    .and_then(|inner| inner.get("slow_mo"))
+                    .or_else(|| payload.get("slow_mo"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(1.0)
+                    < 1.0,
+                file_path: record.saved_path.clone().unwrap_or_default(),
+                created_at_ms: record.created_at_ms,
+                r2_key: None,
+                save_status: status.to_string(),
+                save_error: if status == ReplayOutboxStatus::Failed.as_str() {
+                    record.last_error.clone().or_else(|| {
+                        (record.status == ReplayOutboxStatus::Processing.as_str())
+                            .then(|| "replay processing interrupted".to_string())
+                    })
+                } else {
+                    record.last_error.clone()
+                },
+            });
         }
         replays.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms));
 
@@ -975,8 +1060,9 @@ pub async fn panic_standby_with_obs(state: &AppState) -> Result<UiSnapshot, Desk
     Ok(snapshot)
 }
 
-/// OBS-aware replay tag: record the replay in local state, then ask OBS to save
-/// its Replay Buffer.
+/// OBS-aware replay tag: persist the durable tag first, ask OBS to save, then
+/// attach OBS's real saved path to the same outbox record. Failure never rolls
+/// back the tag; it leaves a retryable `failed` record with the error.
 pub async fn tag_replay_with_obs(
     state: &AppState,
     duration_secs: Option<f64>,
@@ -986,16 +1072,19 @@ pub async fn tag_replay_with_obs(
         let program = core.program_ref()?;
         (program.match_id.clone(), String::new())
     };
-    let snapshot = tag_replay(state, duration_secs)?;
-    if let Err(error) = state
+    let (tag, _) = create_replay_tag(state, duration_secs)?;
+    match state
         .obs()
         .save_replay(&match_id, "replay_tagged", &player)
         .await
     {
-        record_obs_error(state, "save_replay", error);
-        return get_snapshot(state);
+        Ok(receipt) => complete_replay_save(state, &tag.id, &receipt.saved_path),
+        Err(error) => {
+            let _ = fail_replay_save(state, &tag.id, &error);
+            record_obs_error(state, "save_replay", error);
+            get_snapshot(state)
+        }
     }
-    Ok(snapshot)
 }
 
 // ---------------------------------------------------------------------------
@@ -1164,9 +1253,13 @@ pub fn advance_clock(state: &AppState, delta_seconds: f64) -> Result<UiSnapshot,
 // Replays
 // ---------------------------------------------------------------------------
 
-/// Tag and save a replay clip for the PROGRAM match (OBS SaveReplayBuffer ->
-/// FFmpeg trim -> slow-mo queue -> R2/Sundial metadata).
-pub fn tag_replay(state: &AppState, duration_secs: Option<f64>) -> Result<UiSnapshot, DesktopError> {
+/// Tag a replay for the PROGRAM match. The durable outbox record is written
+/// before OBS is asked to save, so a crash or OBS failure cannot lose the tag.
+/// Returns the reserved replay ID and the current snapshot.
+pub fn create_replay_tag(
+    state: &AppState,
+    duration_secs: Option<f64>,
+) -> Result<(ReplayTag, UiSnapshot), DesktopError> {
     let mut core = state.inner.lock();
     let now = now_ms();
     let program = core.program_ref()?.clone();
@@ -1175,48 +1268,177 @@ pub fn tag_replay(state: &AppState, duration_secs: Option<f64>) -> Result<UiSnap
         .clamp(1.0, 60.0);
     let short_id = uuid::Uuid::new_v4().simple().to_string();
     let id = format!("clip-{}", &short_id[..10]);
-    let file_path = format!("clips/{}/{}.mp4", program.match_id, id);
-    let item = ReplayItem {
+    let label = format!(
+        "{} vs {} · {:.0}s replay",
+        program.blue.name, program.orange.name, seconds
+    );
+    let duration_ms = (seconds * 1000.0).round() as i64;
+    let event = BroadcastEvent::new(
+        program.match_id.clone(),
+        BroadcastEventKind::ReplayTagged,
+        now,
+    )
+    .with_replay_tag(true)
+    .with_description(format!(
+        "REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trim {seconds:.0}s clip (0.6x slow-mo queued)"
+    ))
+    .with_payload(json!({
+        "clip_id": id,
+        "label": label,
+        "duration_ms": duration_ms,
+        "slow_mo": 0.6,
+    }));
+    let payload_json =
+        serde_json::to_string(&event).map_err(|e| DesktopError::Db(e.to_string()))?;
+    let tag = ReplayTag {
         id: id.clone(),
         match_id: program.match_id.clone(),
-        event_id: None,
-        label: format!(
-            "{} vs {} · {:.0}s replay",
-            program.blue.name, program.orange.name, seconds
-        ),
-        duration_ms: (seconds * 1000.0).round() as i64,
+        event_id: Some(event.id.clone()),
+        duration_ms,
+        payload_json: payload_json.clone(),
+        label: label.clone(),
         slow_mo: true,
-        file_path: file_path.clone(),
         created_at_ms: now,
-        r2_key: Some(file_path.clone()),
     };
-    core.db.save_replay_clip(&ReplayClipRecord {
-        id: item.id.clone(),
-        match_id: item.match_id.clone(),
-        event_id: None,
-        file_path: file_path.clone(),
-        duration_ms: item.duration_ms,
-        slow_mo: true,
-        r2_key: Some(file_path.clone()),
+    core.db.enqueue_replay_outbox(&ReplayOutboxRecord {
+        id: id.clone(),
+        match_id: program.match_id.clone(),
+        event_id: Some(event.id.clone()),
+        event_type: "replay_tagged".to_string(),
+        player: String::new(),
+        duration_ms,
+        saved_path: None,
+        payload_json,
+        status: ReplayOutboxStatus::Pending.as_str().to_string(),
+        attempts: 0,
+        last_error: None,
         created_at_ms: now,
+        updated_at_ms: now,
     })?;
-    core.replays.insert(0, item);
-    core.push_event(
-        BroadcastEvent::new(
-            program.match_id.clone(),
-            BroadcastEventKind::ReplayTagged,
-            now,
-        )
-        .with_replay_tag(true)
-        .with_description(format!(
-            "REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trimmed {seconds:.0}s clip (0.6x slow-mo queued) → R2 upload + Sundial 9:16 ready"
-        ))
-        .with_payload(json!({
-            "duration_ms": (seconds * 1000.0) as i64,
-            "slow_mo": 0.6,
-            "r2_key": file_path
-        })),
+    core.replays.insert(
+        0,
+        ReplayItem {
+            id: id.clone(),
+            match_id: program.match_id.clone(),
+            event_id: Some(event.id.clone()),
+            label,
+            duration_ms,
+            slow_mo: true,
+            file_path: String::new(),
+            created_at_ms: now,
+            r2_key: None,
+            save_status: ReplayOutboxStatus::Pending.as_str().to_string(),
+            save_error: None,
+        },
     );
+    core.push_event(event);
+    core.sync_hub(now);
+    Ok((tag, core.snapshot(now)))
+}
+
+/// Tag a replay without performing OBS I/O. Used by callers that will drive the
+/// OBS-aware path themselves (or by local-only test/embed paths).
+pub fn tag_replay(state: &AppState, duration_secs: Option<f64>) -> Result<UiSnapshot, DesktopError> {
+    create_replay_tag(state, duration_secs).map(|(_, snapshot)| snapshot)
+}
+
+/// Mark the OBS save complete with the real saved path and create the local
+/// replay clip record used by Pro and the free UI.
+pub fn complete_replay_save(
+    state: &AppState,
+    clip_id: &str,
+    saved_path: &str,
+) -> Result<UiSnapshot, DesktopError> {
+    let mut core = state.inner.lock();
+    let now = now_ms();
+    let record = core
+        .db
+        .get_replay_outbox(clip_id)?
+        .ok_or_else(|| DesktopError::NotFound(format!("replay outbox {clip_id}")))?;
+    if saved_path.trim().is_empty() {
+        return Err(DesktopError::Invalid(
+            "OBS returned an empty replay saved path".to_string(),
+        ));
+    }
+    core.db.mark_replay_outbox_saved(clip_id, saved_path, now)?;
+    let slow_mo = serde_json::from_str::<serde_json::Value>(&record.payload_json)
+        .ok()
+        .and_then(|payload| {
+            payload
+                .get("payload")
+                .and_then(|inner| inner.get("slow_mo"))
+                .or_else(|| payload.get("slow_mo"))
+                .and_then(|v| v.as_f64())
+        })
+        .unwrap_or(1.0)
+        < 1.0;
+    core.db.save_replay_clip(&ReplayClipRecord {
+        id: record.id.clone(),
+        match_id: record.match_id.clone(),
+        event_id: record.event_id.clone(),
+        file_path: saved_path.to_string(),
+        duration_ms: record.duration_ms,
+        slow_mo,
+        r2_key: None,
+        created_at_ms: record.created_at_ms,
+    })?;
+    if let Some(item) = core.replays.iter_mut().find(|item| item.id == clip_id) {
+        item.file_path = saved_path.to_string();
+        item.save_status = ReplayOutboxStatus::Saved.as_str().to_string();
+        item.save_error = None;
+    } else {
+        let label = serde_json::from_str::<serde_json::Value>(&record.payload_json)
+            .ok()
+            .and_then(|payload| {
+                payload
+                    .get("payload")
+                    .and_then(|inner| inner.get("label"))
+                    .and_then(|value| value.as_str())
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| "Saved replay".to_string());
+        core.replays.insert(
+            0,
+            ReplayItem {
+                id: record.id.clone(),
+                match_id: record.match_id.clone(),
+                event_id: record.event_id.clone(),
+                label,
+                duration_ms: record.duration_ms,
+                slow_mo,
+                file_path: saved_path.to_string(),
+                created_at_ms: record.created_at_ms,
+                r2_key: None,
+                save_status: ReplayOutboxStatus::Saved.as_str().to_string(),
+                save_error: None,
+            },
+        );
+    }
+    core.push_event(
+        BroadcastEvent::new(record.match_id, BroadcastEventKind::Custom, now)
+            .with_replay_tag(true)
+            .with_description(format!(
+                "REPLAY ENGINE → OBS saved replay to {saved_path}"
+            ))
+            .with_payload(json!({ "clip_id": record.id, "saved_path": saved_path })),
+    );
+    core.sync_hub(now);
+    Ok(core.snapshot(now))
+}
+
+/// Record an OBS save failure while keeping the original tag retryable.
+pub fn fail_replay_save(
+    state: &AppState,
+    clip_id: &str,
+    error: &str,
+) -> Result<UiSnapshot, DesktopError> {
+    let mut core = state.inner.lock();
+    let now = now_ms();
+    core.db.fail_replay_outbox(clip_id, error, now)?;
+    if let Some(item) = core.replays.iter_mut().find(|item| item.id == clip_id) {
+        item.save_status = ReplayOutboxStatus::Failed.as_str().to_string();
+        item.save_error = Some(error.to_string());
+    }
     core.sync_hub(now);
     Ok(core.snapshot(now))
 }
@@ -2072,20 +2294,65 @@ mod tests {
         assert_eq!(clip.match_id, "m1");
         assert_eq!(clip.duration_ms, 12_000);
         assert!(clip.slow_mo);
-        assert!(clip.file_path.starts_with("clips/m1/clip-"));
+        assert_eq!(clip.file_path, "", "OBS has not saved a file yet");
+        assert_eq!(clip.save_status, "pending");
+        assert!(clip.r2_key.is_none());
         let ev = snap.events.first().unwrap();
         assert_eq!(ev.kind, BroadcastEventKind::ReplayTagged);
         assert!(ev.replay_tag);
         {
             let core = state.core();
-            let stored = core.db.list_replay_clips("m1").unwrap();
-            assert_eq!(stored.len(), 1);
-            assert_eq!(stored[0].duration_ms, 12_000);
+            assert!(core.db.list_replay_clips("m1").unwrap().is_empty());
+            let outbox = core.db.get_replay_outbox(&clip.id).unwrap().unwrap();
+            assert_eq!(outbox.status, "pending");
+            assert_eq!(outbox.duration_ms, 12_000);
         }
         // Default duration is the 15s replay window.
         let snap = tag_replay(&state, None).unwrap();
         assert_eq!(snap.replays.len(), 2);
         assert_eq!(snap.replays[0].duration_ms, 15_000);
+    }
+
+    #[test]
+    fn replay_outbox_survives_reopen_and_failed_obs_save_is_retryable() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("cast.db");
+        let db_str = db_path.to_string_lossy().to_string();
+        let obs = Arc::new(crate::obs_bridge::MockObsBridge::new());
+        let state = AppState::new_with_obs_and_audio(
+            Some(&db_str),
+            Some(test_doctor_config(dir.path())),
+            obs.clone(),
+            ThreadedAudioBackend::simulated(),
+        )
+        .unwrap();
+        let snap = tag_replay(&state, Some(9.0)).unwrap();
+        let clip_id = snap.replays[0].id.clone();
+        let failed = fail_replay_save(&state, &clip_id, "OBS offline").unwrap();
+        assert_eq!(failed.replays[0].save_status, "failed");
+        assert_eq!(failed.replays[0].save_error.as_deref(), Some("OBS offline"));
+        drop(state);
+
+        let reopened = AppState::new_with_obs_and_audio(
+            Some(&db_str),
+            Some(test_doctor_config(dir.path())),
+            obs,
+            ThreadedAudioBackend::simulated(),
+        )
+        .unwrap();
+        let recovered = get_snapshot(&reopened).unwrap();
+        assert_eq!(recovered.replays.len(), 1);
+        assert_eq!(recovered.replays[0].id, clip_id);
+        assert_eq!(recovered.replays[0].save_status, "failed");
+        assert_eq!(recovered.replays[0].save_error.as_deref(), Some("OBS offline"));
+
+        let saved = complete_replay_save(&reopened, &clip_id, "C:/replays/saved.mp4").unwrap();
+        assert_eq!(saved.replays[0].file_path, "C:/replays/saved.mp4");
+        assert_eq!(saved.replays[0].save_status, "saved");
+        let core = reopened.core();
+        let stored = core.db.get_replay_outbox(&clip_id).unwrap().unwrap();
+        assert_eq!(stored.saved_path.as_deref(), Some("C:/replays/saved.mp4"));
+        assert_eq!(core.db.list_replay_clips("m1").unwrap().len(), 1);
     }
 
     #[test]

@@ -385,7 +385,14 @@ export function DirectorDeck() {
                   <div className="min-w-0">
                     <div className="truncate text-[12.5px] font-semibold">{item.label}</div>
                     <div className="truncate font-mono text-[10px] text-ink-muted">
-                      {shortId(item.id)} · {item.file_path}
+                      {shortId(item.id)} ·{' '}
+                      {item.save_status === 'saved' || item.save_status === 'processed'
+                        ? item.file_path
+                        : item.save_status === 'failed'
+                          ? `SAVE FAILED: ${item.save_error ?? 'unknown OBS error'}`
+                          : item.save_status === 'processing'
+                            ? 'RENDERING / UPLOADING…'
+                            : 'WAITING FOR OBS SAVE…'}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -394,6 +401,17 @@ export function DirectorDeck() {
                         0.6x
                       </span>
                     )}
+                    <span
+                      className={`font-mono text-[10px] font-bold uppercase ${
+                        item.save_status === 'failed'
+                          ? 'text-red-400'
+                          : item.save_status === 'saved' || item.save_status === 'processed'
+                            ? 'text-[#86EFAC]'
+                            : 'text-solar-bright'
+                      }`}
+                    >
+                      {item.save_status}
+                    </span>
                     <span className="font-mono text-[11px] text-ink-dim">
                       {formatClock({
                         phase: 'REGULATION',
