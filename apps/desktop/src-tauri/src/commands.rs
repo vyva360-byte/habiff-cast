@@ -347,7 +347,7 @@ impl AppState {
     pub fn attach_obs_bridge(&self, bridge: Arc<dyn ObsDirector>) {
         let mut core = self.inner.lock();
         core.obs = Some(bridge);
-        core.obs_status.enabled = true;
+        core.obs_status = ObsStatus::attached();
     }
 
     /// Access the guarded core (tests and advanced glue only).
@@ -465,7 +465,7 @@ impl CoreState {
         }
         events.sort_by_key(|e| e.ts_ms);
 
-        let mut core = Self {
+        let core = Self {
             db,
             matches,
             program_match_id,
@@ -614,7 +614,7 @@ const LOWER_THIRD_CHYRONS: [(&str, &str); 3] = [
 /// Cycle the lower-third chyron on the overlay hub: show the next chyron in
 /// rotation, or hide the visible one.
 pub fn next_lower_third(state: &AppState) -> Result<UiSnapshot, DesktopError> {
-    let mut core = state.inner.lock();
+    let core = state.inner.lock();
     let current = core.hub.snapshot_now().lower_third;
     let next = if current.as_ref().map(|l| l.visible).unwrap_or(false) {
         current.map(|mut lower| {
@@ -698,7 +698,9 @@ impl OverlayBridge {
     /// server stops.
     pub async fn pump(mut self, state: AppState) {
         while let Some(command) = self.handle.commands().recv().await {
-            let _ = apply_touch(&state, command);
+            // TAKE / PANIC may wait on the OBS bridge; keep the async runtime free.
+            let state = state.clone();
+            let _ = tokio::task::spawn_blocking(move || apply_touch(&state, command)).await;
         }
     }
 }
@@ -825,12 +827,8 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
                 let description = format!(
                     "OBS TAKE FAILED → {error} · Program stays on Match {program_id} · Overlay unchanged"
                 );
-                core.obs_status = ObsStatus {
-                    enabled: true,
-                    connected: false,
-                    last_action: Some(format!("take -> {}", request.target_scene)),
-                    last_error: Some(error.to_string()),
-                };
+                core.obs_status =
+                    ObsStatus::failure(format!("take -> {}", request.target_scene), error.to_string());
                 core.push_event(
                     BroadcastEvent::new(program_id, BroadcastEventKind::Custom, now)
                         .with_description(description)
@@ -884,17 +882,12 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
         ),
     };
     if let Some(receipt) = &obs_receipt {
-        core.obs_status = ObsStatus {
-            enabled: true,
-            connected: true,
-            last_action: Some(format!(
-                "take -> {} in {} ms ({} OBS steps)",
-                receipt.target_scene,
-                receipt.elapsed_ms,
-                receipt.steps.len()
-            )),
-            last_error: None,
-        };
+        core.obs_status = ObsStatus::success(format!(
+            "take -> {} in {} ms ({} OBS steps)",
+            receipt.target_scene,
+            receipt.elapsed_ms,
+            receipt.steps.len()
+        ));
     }
     core.push_event(
         BroadcastEvent::new(preview_id.clone(), BroadcastEventKind::Custom, now)
@@ -962,12 +955,7 @@ pub fn panic_standby(state: &AppState) -> Result<UiSnapshot, DesktopError> {
             } else {
                 "Panic stays engaged"
             };
-            core.obs_status = ObsStatus {
-                enabled: true,
-                connected: false,
-                last_action: Some(action.to_string()),
-                last_error: Some(error.clone()),
-            };
+            core.obs_status = ObsStatus::failure(action.to_string(), error.clone());
             let description = format!("OBS {label} FAILED → {error} · {effect}");
             let panic_active = core.panic_active;
             core.push_event(
@@ -1053,12 +1041,7 @@ pub fn panic_standby(state: &AppState) -> Result<UiSnapshot, DesktopError> {
         }
     };
     if bridge_attached {
-        core.obs_status = ObsStatus {
-            enabled: true,
-            connected: true,
-            last_action: Some(obs_action),
-            last_error: None,
-        };
+        core.obs_status = ObsStatus::success(obs_action);
     }
     let event = if core.panic_active {
         BroadcastEvent::new(

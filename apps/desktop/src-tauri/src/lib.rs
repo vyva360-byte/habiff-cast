@@ -51,16 +51,23 @@ mod tauri_glue {
         commands::load_preview(&state, &match_id).map_err(err)
     }
 
-    // Async commands run on the Tauri runtime, so the window thread stays
-    // responsive while the cast-obs bridge connects to OBS or fails closed.
+    // The cast-obs bridge waits on OBS with blocking channels, so run these two
+    // commands on the blocking pool: the window thread and the async runtime
+    // (overlay/touch pump) stay responsive while OBS connects or fails closed.
     #[tauri::command]
     pub async fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::take_stinger(&state).map_err(err)
+        let state = state.inner().clone();
+        tauri::async_runtime::spawn_blocking(move || commands::take_stinger(&state).map_err(err))
+            .await
+            .map_err(|error| format!("take_stinger task failed: {error}"))?
     }
 
     #[tauri::command]
     pub async fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::panic_standby(&state).map_err(err)
+        let state = state.inner().clone();
+        tauri::async_runtime::spawn_blocking(move || commands::panic_standby(&state).map_err(err))
+            .await
+            .map_err(|error| format!("panic_standby task failed: {error}"))?
     }
 
     #[tauri::command]

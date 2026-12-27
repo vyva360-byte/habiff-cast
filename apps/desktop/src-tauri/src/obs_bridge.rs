@@ -11,7 +11,6 @@
 //! (simulated mode).
 
 use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
-use std::sync::Arc;
 use std::time::Duration;
 
 use cast_obs::{
@@ -51,6 +50,38 @@ pub struct ObsStatus {
     pub connected: bool,
     pub last_action: Option<String>,
     pub last_error: Option<String>,
+}
+
+impl ObsStatus {
+    /// Bridge attached; no OBS call has run yet.
+    pub fn attached() -> Self {
+        Self {
+            enabled: true,
+            connected: false,
+            last_action: None,
+            last_error: None,
+        }
+    }
+
+    /// The last OBS action succeeded.
+    pub fn success(action: impl Into<String>) -> Self {
+        Self {
+            enabled: true,
+            connected: true,
+            last_action: Some(action.into()),
+            last_error: None,
+        }
+    }
+
+    /// The last OBS action failed; `connected` is false until OBS answers again.
+    pub fn failure(action: impl Into<String>, error: impl Into<String>) -> Self {
+        Self {
+            enabled: true,
+            connected: false,
+            last_action: Some(action.into()),
+            last_error: Some(error.into()),
+        }
+    }
 }
 
 /// OBS side effects run by the Director commands.
@@ -310,9 +341,6 @@ pub fn obs_take_request(match_id: &str, source: &str) -> TakeMacroRequest {
         match_id,
     )
 }
-
-/// Shared bridge handle used by tests and embedding.
-pub type SharedObsDirector = Arc<dyn ObsDirector>;
 
 #[cfg(test)]
 mod tests {

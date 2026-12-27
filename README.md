@@ -191,8 +191,12 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   transition) and PANIC runs the standby cut (Program to the intermission
   scene, volatile capture muted, global host audio kept live) and its restore.
   Both commands fail closed when OBS rejects the action, and the Director
-  snapshot reports `obs.enabled`, `obs.connected` and `obs.last_error`. The
-  browser preview and tests without a bridge run in simulated mode.
+  snapshot reports `obs.enabled`, `obs.connected` and `obs.last_error`. Fail
+  closed means: TAKE leaves Program unchanged; PANIC engage leaves the desk
+  armed; PANIC clear keeps standby engaged until OBS confirms the restore, so
+  the desk can stay in panic while OBS is unreachable. A failed or timed-out
+  OBS call is never retried automatically. The browser preview and tests
+  without a bridge run in simulated mode.
 - OBS bridge defaults (override with `HABIFF_CAST_OBS_HOST`,
   `HABIFF_CAST_OBS_PORT`, `HABIFF_CAST_OBS_PASSWORD`,
   `HABIFF_CAST_OBS_STANDBY_SCENE`, `HABIFF_CAST_OBS_SCENE_PREFIX`,
