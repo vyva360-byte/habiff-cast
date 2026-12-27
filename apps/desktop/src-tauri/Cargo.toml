@@ -20,8 +20,10 @@ tauri-build = { version = "2", features = [] }
 cast-schema = { workspace = true }
 cast-bootstrap = { workspace = true }
 cast-server = { workspace = true }
+cast-obs = { workspace = true }
 cast-audio = { workspace = true }
 cast-hardware = { workspace = true }
+tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -32,6 +34,7 @@ uuid = { workspace = true }
 tauri = { version = "2", features = [] }
 
 [dev-dependencies]
+async-trait = { workspace = true }
 ed25519-dalek = { workspace = true }
 tempfile = { workspace = true }
 futures-util = { workspace = true }

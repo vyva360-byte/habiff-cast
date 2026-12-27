@@ -149,7 +149,10 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   telemetry-triggered takes with `ManualTakeRequired`. A `TakeMacroRequest`
   runs a pre-check before any mutation and then executes the stinger, Studio
   preview, SRT media-source swap, Studio transition, overlay match-id switch
-  and optional audio cue.
+  and optional audio cue. The desktop Director core attaches `CastObsBridge`
+  (the Tauri shell uses the live `ObwsTransport`), so TAKE runs that macro and
+  PANIC runs `panic_standby` / `clear_panic` for real. Both fail closed when OBS
+  rejects the action.
 - **Overlay protocol:** `/ws/overlay` immediately sends the current
   `BroadcastSnapshot` JSON (`matches`, `program_match_id`,
   `preview_match_id`, `panic_active`, `watermark`, `lower_third`,
@@ -182,9 +185,23 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
 - In the Tauri shell the Director command core shares one `OverlayHub` with the
   local overlay + touch server (`127.0.0.1:4880`) and applies authenticated
   touch commands to the same state, so TAKE / Preview / Panic / goals update
-  every OBS Browser Source. OBS scene and stinger macro execution lives in
-  `cast-obs` (`ObsController`, covered by transport-level tests) and is not yet
-  invoked from the Tauri shell.
+  every OBS Browser Source. The shell also attaches a live `cast-obs` bridge
+  (`ObsController` over OBS WebSocket v5): TAKE runs the atomic stinger macro
+  (stinger transition, preview scene, observer SRT source swap, Studio
+  transition) and PANIC runs the standby cut (Program to the intermission
+  scene, volatile capture muted, global host audio kept live) and its restore.
+  Both commands fail closed when OBS rejects the action, and the Director
+  snapshot reports `obs.enabled`, `obs.connected` and `obs.last_error`. The
+  browser preview and tests without a bridge run in simulated mode.
+- OBS bridge defaults (override with `HABIFF_CAST_OBS_HOST`,
+  `HABIFF_CAST_OBS_PORT`, `HABIFF_CAST_OBS_PASSWORD`,
+  `HABIFF_CAST_OBS_STANDBY_SCENE`, `HABIFF_CAST_OBS_SCENE_PREFIX`,
+  `HABIFF_CAST_OBS_OBSERVER_SOURCE`): WebSocket v5 on `127.0.0.1:4455`; match
+  scenes `Director - Match <N>` (`m2` -> `Director - Match 2`); one observer
+  media source `Observer SRT 01` repointed to `srt://observer-NN:8890`;
+  standby scene `STANDBY / INTERMISSION`; stinger transition `Habiff Stinger`
+  at 450 ms. The Linux build VM exercises this path against the deterministic
+  mock OBS transport only; a real OBS instance was not available there.
 
 ## Licensing
 

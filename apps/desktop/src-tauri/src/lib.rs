@@ -6,8 +6,10 @@
 //! builds as the shared command library (and `run()` prints a hint).
 
 pub mod commands;
+pub mod obs_bridge;
 
 pub use commands::*;
+pub use obs_bridge::*;
 
 /// Launch the Tauri v2 Director window on Windows and macOS.
 pub fn run() {
@@ -25,9 +27,12 @@ pub fn run() {
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tauri_glue {
+    use std::sync::Arc;
+
     use tauri::State;
 
     use crate::commands::{self, AppState, DesktopError};
+    use crate::obs_bridge::{obs_config_from_env, CastObsBridge};
 
     fn err(e: DesktopError) -> String {
         e.to_string()
@@ -46,13 +51,15 @@ mod tauri_glue {
         commands::load_preview(&state, &match_id).map_err(err)
     }
 
+    // Async commands run on the Tauri runtime, so the window thread stays
+    // responsive while the cast-obs bridge connects to OBS or fails closed.
     #[tauri::command]
-    pub fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
+    pub async fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
         commands::take_stinger(&state).map_err(err)
     }
 
     #[tauri::command]
-    pub fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
+    pub async fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
         commands::panic_standby(&state).map_err(err)
     }
 
@@ -167,8 +174,19 @@ mod tauri_glue {
     }
 
     pub fn run() {
+        let state = AppState::new();
+        let obs_config = obs_config_from_env();
+        println!(
+            "OBS_BRIDGE attached {}:{} (stinger `{}`@{}ms, standby scene `{}`)",
+            obs_config.host,
+            obs_config.port,
+            obs_config.stinger_transition,
+            obs_config.stinger_duration_ms,
+            obs_config.standby_scene
+        );
+        state.attach_obs_bridge(Arc::new(CastObsBridge::spawn_obws(obs_config)));
         tauri::Builder::default()
-            .manage(AppState::new())
+            .manage(state)
             .setup(|app| {
                 use tauri::Manager;
                 let state = app.state::<AppState>().inner().clone();

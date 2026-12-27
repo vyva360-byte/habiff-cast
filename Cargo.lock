@@ -1972,9 +1972,11 @@ dependencies = [
 name = "habiff-cast-desktop"
 version = "1.0.0"
 dependencies = [
+ "async-trait",
  "cast-audio",
  "cast-bootstrap",
  "cast-hardware",
+ "cast-obs",
  "cast-schema",
  "cast-server",
  "ed25519-dalek",
