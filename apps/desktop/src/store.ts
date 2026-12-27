@@ -52,6 +52,14 @@ export const useAppStore = create<AppStore>((set, get) => {
       await action();
     } catch (error) {
       set({ error: errorMessage(error) });
+      // A rejected command can still update server state (for example an OBS
+      // rejection during TAKE / PANIC records obs.last_error and a failure
+      // event). Refresh the snapshot so the header badge and activity log show it.
+      try {
+        set({ snapshot: await bridge.getSnapshot() });
+      } catch {
+        // Keep the previous snapshot when the refresh also fails.
+      }
     }
   };
 

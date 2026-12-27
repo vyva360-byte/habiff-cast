@@ -149,7 +149,10 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   telemetry-triggered takes with `ManualTakeRequired`. A `TakeMacroRequest`
   runs a pre-check before any mutation and then executes the stinger, Studio
   preview, SRT media-source swap, Studio transition, overlay match-id switch
-  and optional audio cue.
+  and optional audio cue. The desktop Director core attaches `CastObsBridge`
+  (the Tauri shell uses the live `ObwsTransport`) on a worker thread with a
+  10-second timeout. TAKE runs that macro and PANIC runs `panic_standby` /
+  `clear_panic` for real. Both fail closed when OBS rejects the action.
 - **Overlay protocol:** `/ws/overlay` immediately sends the current
   `BroadcastSnapshot` JSON (`matches`, `program_match_id`,
   `preview_match_id`, `panic_active`, `watermark`, `lower_third`,
@@ -186,8 +189,26 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   touch commands to the same state, so TAKE / Preview / Panic / goals update
   every OBS Browser Source. TAKE, PANIC and replay tagging are bridged to
   `cast-obs`: the Tauri command path invokes the OBS v5 take macro, Panic
-  Standby / restore and `SaveReplayBufferWithTag`, while local state remains
-  usable if OBS is offline.
+  Standby / restore and `SaveReplayBufferWithTag`. TAKE and PANIC fail closed
+  when OBS rejects the action, and the Director snapshot reports `obs.enabled`,
+  `obs.connected`, `obs.last_action` and `obs.last_error`. Fail closed means:
+  TAKE leaves Program unchanged; PANIC engage leaves the desk armed unchanged;
+  PANIC clear keeps standby engaged until OBS confirms the restore. A failed
+  OBS call is never retried automatically. A timed-out call is cancelled by the
+  OBS worker and the connection is reset; local state stays fail closed even
+  though OBS may have applied part of the action. Replay tagging stays
+  fail-soft: the clip is saved locally even when OBS cannot save its replay
+  buffer. The browser preview and tests without a bridge run in simulated mode.
+- OBS bridge defaults (override with `HABIFF_CAST_OBS_HOST`,
+  `HABIFF_CAST_OBS_PORT`, `HABIFF_CAST_OBS_PASSWORD`,
+  `HABIFF_CAST_OBS_STANDBY_SCENE`, `HABIFF_CAST_OBS_SCENE_PREFIX`,
+  `HABIFF_CAST_OBS_OBSERVER_SOURCE`): WebSocket v5 on `127.0.0.1:4455`; match
+  scenes `Director - Match <N>` (`m2` -> `Director - Match 2`); one observer
+  media source `Observer SRT 01` repointed to `srt://observer-NN:8890`;
+  standby scene `STANDBY / INTERMISSION`; stinger transition `Habiff Stinger`
+  at 450 ms; short reconnect backoff (3 attempts). The Linux build VM exercises
+  this path against the deterministic mock OBS transport only; a real OBS
+  instance was not available there.
 
 ## Licensing
 

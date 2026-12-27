@@ -401,6 +401,7 @@ export class LocalEngine implements DesktopBridge {
       soundboard: clone(s.pads),
       hardware_keys: this.deckLayout(),
       overlay_routes: [...OVERLAY_ROUTES],
+      obs: { enabled: false, connected: false, last_action: null, last_error: null },
     };
   }
 

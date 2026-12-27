@@ -28,9 +28,12 @@ pub fn run() {
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tauri_glue {
+    use std::sync::Arc;
+
     use tauri::State;
 
     use crate::commands::{self, AppState, DesktopError};
+    use crate::obs_bridge::{obs_config_from_env, CastObsBridge};
 
     fn err(e: DesktopError) -> String {
         e.to_string()
@@ -49,14 +52,23 @@ mod tauri_glue {
         commands::load_preview(&state, &match_id).map_err(err)
     }
 
+    // The cast-obs bridge waits on OBS with blocking channels, so run these two
+    // commands on the blocking pool: the window thread and the async runtime
+    // (overlay/touch pump) stay responsive while OBS connects or fails closed.
     #[tauri::command]
     pub async fn take_stinger(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::take_stinger_with_obs(&state).await.map_err(err)
+        let state = state.inner().clone();
+        tauri::async_runtime::spawn_blocking(move || commands::take_stinger(&state).map_err(err))
+            .await
+            .map_err(|error| format!("take_stinger task failed: {error}"))?
     }
 
     #[tauri::command]
     pub async fn panic_standby(state: State<'_, AppState>) -> Result<commands::UiSnapshot, String> {
-        commands::panic_standby_with_obs(&state).await.map_err(err)
+        let state = state.inner().clone();
+        tauri::async_runtime::spawn_blocking(move || commands::panic_standby(&state).map_err(err))
+            .await
+            .map_err(|error| format!("panic_standby task failed: {error}"))?
     }
 
     #[tauri::command]
@@ -170,8 +182,19 @@ mod tauri_glue {
     }
 
     pub fn run() {
+        let state = AppState::new();
+        let obs_config = obs_config_from_env();
+        println!(
+            "OBS_BRIDGE attached {}:{} (stinger `{}`@{}ms, standby scene `{}`)",
+            obs_config.host,
+            obs_config.port,
+            obs_config.stinger_transition,
+            obs_config.stinger_duration_ms,
+            obs_config.standby_scene
+        );
+        state.attach_obs_bridge(Arc::new(CastObsBridge::spawn_obws(obs_config)));
         tauri::Builder::default()
-            .manage(AppState::new())
+            .manage(state)
             .setup(|app| {
                 use tauri::Manager;
                 let state = app.state::<AppState>().inner().clone();

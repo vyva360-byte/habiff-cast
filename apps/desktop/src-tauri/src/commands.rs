@@ -31,8 +31,9 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::obs_bridge::{LiveObsBridge, ObsBridge, ObsStatus};
-use cast_obs::TakeMacroRequest;
+use cast_obs::{ClearPanicReceipt, PanicReceipt};
+
+use crate::obs_bridge::{obs_take_request, ObsDirector, ObsStatus};
 
 /// Development public key for HC1 license tokens (seed `[7u8; 32]` test key).
 /// Production builds override it at compile time or runtime with
@@ -66,6 +67,8 @@ pub enum DesktopError {
     MatchEnded,
     #[error("invalid input: {0}")]
     Invalid(String),
+    #[error("OBS bridge error: {0}")]
+    Obs(String),
     #[error("database error: {0}")]
     Db(String),
 }
@@ -295,8 +298,10 @@ pub struct CoreState {
     /// Shared with the local overlay + touch server so OBS Browser Sources see
     /// the same Program / Preview / Panic / score state as the Director UI.
     hub: Arc<OverlayHub>,
-    /// OBS WebSocket v5 side effects (TAKE stinger, panic, replay buffer).
-    obs: Arc<dyn ObsBridge>,
+    /// cast-obs bridge that runs the real TAKE stinger and PANIC intermission
+    /// cut. `None` without OBS (browser preview and tests: simulated mode).
+    obs: Option<Arc<dyn ObsDirector>>,
+    obs_status: ObsStatus,
     /// Last match id seen from each named telemetry adapter.
     adapter_matches: std::collections::HashMap<String, String>,
 }
@@ -305,9 +310,9 @@ pub struct CoreState {
 #[derive(Clone)]
 pub struct AppState {
     inner: Arc<Mutex<CoreState>>,
-    /// OBS side effects live outside the state mutex so no OBS network call can
-    /// block Director state reads.
-    obs: Arc<dyn ObsBridge>,
+    /// Serializes PREVIEW / TAKE / PANIC so the OBS call can run without holding
+    /// the state mutex while the preview and program stay stable.
+    ops: Arc<Mutex<()>>,
 }
 
 impl Default for AppState {
@@ -327,14 +332,14 @@ impl AppState {
         db_path: Option<&str>,
         doctor_config: Option<DoctorConfig>,
     ) -> Result<Self, DesktopError> {
-        Self::new_with_obs(db_path, doctor_config, Arc::new(LiveObsBridge::from_env()))
+        Self::new_with_bridge(db_path, doctor_config, None, ThreadedAudioBackend::new())
     }
 
     /// Constructor with an injected OBS bridge (tests and embedding).
     pub fn new_with_obs(
         db_path: Option<&str>,
         doctor_config: Option<DoctorConfig>,
-        obs: Arc<dyn ObsBridge>,
+        obs: Arc<dyn ObsDirector>,
     ) -> Result<Self, DesktopError> {
         Self::new_with_obs_and_audio(db_path, doctor_config, obs, ThreadedAudioBackend::new())
     }
@@ -342,7 +347,16 @@ impl AppState {
     fn new_with_obs_and_audio(
         db_path: Option<&str>,
         doctor_config: Option<DoctorConfig>,
-        obs: Arc<dyn ObsBridge>,
+        obs: Arc<dyn ObsDirector>,
+        audio: ThreadedAudioBackend,
+    ) -> Result<Self, DesktopError> {
+        Self::new_with_bridge(db_path, doctor_config, Some(obs), audio)
+    }
+
+    fn new_with_bridge(
+        db_path: Option<&str>,
+        doctor_config: Option<DoctorConfig>,
+        obs: Option<Arc<dyn ObsDirector>>,
         audio: ThreadedAudioBackend,
     ) -> Result<Self, DesktopError> {
         let config = doctor_config.unwrap_or_default();
@@ -350,11 +364,23 @@ impl AppState {
             Some(path) => CastDb::open(path)?,
             None => CastDb::open_in_memory()?,
         };
-        let core = CoreState::from_db_with_audio(db, now_ms(), config, obs.clone(), audio)?;
+        let mut core = CoreState::from_db_with_audio(db, now_ms(), config, audio)?;
+        if let Some(bridge) = obs {
+            core.obs = Some(bridge);
+            core.obs_status = ObsStatus::attached();
+        }
         Ok(Self {
             inner: Arc::new(Mutex::new(core)),
-            obs,
+            ops: Arc::new(Mutex::new(())),
         })
+    }
+
+    /// Attach the cast-obs bridge used by TAKE, PANIC and replay tagging. The
+    /// Tauri shell attaches a live OBS WebSocket v5 bridge at startup.
+    pub fn attach_obs_bridge(&self, bridge: Arc<dyn ObsDirector>) {
+        let mut core = self.inner.lock();
+        core.obs = Some(bridge);
+        core.obs_status = ObsStatus::attached();
     }
 
     /// Access the guarded core (tests and advanced glue only).
@@ -365,16 +391,6 @@ impl AppState {
     /// Shared overlay hub (OBS Browser Sources and the touch director read this).
     pub fn hub(&self) -> Arc<OverlayHub> {
         self.inner.lock().hub.clone()
-    }
-
-    /// OBS bridge used for TAKE / PANIC / replay side effects.
-    pub fn obs(&self) -> Arc<dyn ObsBridge> {
-        self.obs.clone()
-    }
-
-    /// Latest OBS bridge status.
-    pub fn obs_status(&self) -> ObsStatus {
-        self.obs.status()
     }
 }
 
@@ -407,20 +423,10 @@ fn default_pads() -> Vec<SoundboardPad> {
 }
 
 impl CoreState {
-    fn from_db(
-        db: CastDb,
-        start_ms: i64,
-        doctor_config: DoctorConfig,
-        obs: Arc<dyn ObsBridge>,
-    ) -> Result<Self, DesktopError> {
-        Self::from_db_with_audio(db, start_ms, doctor_config, obs, ThreadedAudioBackend::new())
-    }
-
     fn from_db_with_audio(
         db: CastDb,
         start_ms: i64,
         doctor_config: DoctorConfig,
-        obs: Arc<dyn ObsBridge>,
         audio: ThreadedAudioBackend,
     ) -> Result<Self, DesktopError> {
         let existing = db.list_matches()?;
@@ -508,7 +514,8 @@ impl CoreState {
             vdo_room: None,
             license,
             hub: Arc::new(OverlayHub::default_demo()),
-            obs,
+            obs: None,
+            obs_status: ObsStatus::default(),
             adapter_matches: std::collections::HashMap::new(),
         };
         core.sync_hub(start_ms);
@@ -610,7 +617,7 @@ impl CoreState {
             soundboard: self.soundboard.pads().iter().map(pad_view).collect(),
             hardware_keys: self.hardware_keys(),
             overlay_routes: OVERLAY_ROUTES.iter().map(|r| r.to_string()).collect(),
-            obs: self.obs.status(),
+            obs: self.obs_status.clone(),
         }
     }
 }
@@ -704,19 +711,15 @@ pub fn apply_touch(state: &AppState, command: TouchCommand) -> Result<UiSnapshot
     }
 }
 
-/// Async touch command path used by the live overlay/touch pump. It applies the
-/// command to Director state and fires the same OBS side effects as the
-/// desktop buttons.
+/// Async touch command path for runtime callers. TAKE, PANIC and replay tagging
+/// already drive OBS in the synchronous command functions; this wrapper runs
+/// them on the blocking pool so a waiting OBS call never blocks the runtime.
 pub async fn apply_touch_with_obs(
     state: &AppState,
     command: TouchCommand,
 ) -> Result<UiSnapshot, DesktopError> {
-    match command {
-        TouchCommand::Take => take_stinger_with_obs(state).await,
-        TouchCommand::PanicToggle => panic_standby_with_obs(state).await,
-        TouchCommand::ReplayTag => tag_replay_with_obs(state, None).await,
-        other => apply_touch(state, other),
-    }
+    let state = state.clone();
+    run_blocking(move || apply_touch(&state, command)).await
 }
 
 /// Running local overlay server bound to the Director's overlay hub.
@@ -795,6 +798,7 @@ pub fn get_deck_layout(state: &AppState) -> Result<Vec<DeckKeyState>, DesktopErr
 
 /// Load a match into PREVIEW (green). Never changes PROGRAM.
 pub fn load_preview(state: &AppState, match_id: &str) -> Result<UiSnapshot, DesktopError> {
+    let _ops = state.ops.lock();
     let mut core = state.inner.lock();
     if !core.matches.iter().any(|m| m.match_id == match_id) {
         return Err(DesktopError::NotFound(format!("match {match_id}")));
@@ -823,20 +827,78 @@ pub fn load_preview(state: &AppState, match_id: &str) -> Result<UiSnapshot, Desk
     Ok(core.snapshot(now))
 }
 
-/// Manual TAKE with stinger: the ONLY command that changes PROGRAM. Swaps the
-/// loaded Preview with Program and records the macro.
+/// Manual TAKE with stinger: the ONLY command that changes PROGRAM.
+///
+/// With a cast-obs bridge attached (Tauri shell) this runs the real atomic
+/// macro first: stinger transition, target scene into Preview, observer media
+/// source repointed at the match SRT feed, Studio transition. If OBS rejects
+/// the macro, Program does not change and the error is returned. Without a
+/// bridge (browser preview and tests) the cut is simulated locally.
 pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
+    let _ops = state.ops.lock();
+    let (obs, request) = {
+        let core = state.inner.lock();
+        if core.panic_active {
+            return Err(DesktopError::PanicActive);
+        }
+        let preview_id = &core.preview_match_id;
+        if preview_id.is_empty()
+            || *preview_id == core.program_match_id
+            || !core.matches.iter().any(|m| m.match_id == *preview_id)
+        {
+            return Err(DesktopError::NoPreview);
+        }
+        let preview = core
+            .matches
+            .iter()
+            .find(|m| m.match_id == *preview_id)
+            .expect("preview match checked above");
+        (
+            core.obs.clone(),
+            obs_take_request(&preview.match_id, &preview.source),
+        )
+    };
+
+    // Run the OBS macro without holding the state mutex so snapshots, goals and
+    // overlays keep flowing while OBS connects.
+    let obs_receipt = match &obs {
+        Some(bridge) => match bridge.take(&request) {
+            Ok(receipt) => Some(receipt),
+            Err(error) => {
+                let now = now_ms();
+                let mut core = state.inner.lock();
+                let program_id = core.program_match_id.clone();
+                let description = format!(
+                    "OBS TAKE FAILED → {error} · Program stays on Match {program_id} · Overlay unchanged"
+                );
+                core.obs_status = ObsStatus::failure(
+                    format!("take -> {}", request.target_scene),
+                    error.to_string(),
+                );
+                core.push_event(
+                    BroadcastEvent::new(program_id, BroadcastEventKind::Custom, now)
+                        .with_description(description)
+                        .with_payload(json!({
+                            "macro": "take_stinger",
+                            "target_match_id": request.overlay_match_id,
+                            "trigger": "manual_producer",
+                            "obs": {
+                                "applied": false,
+                                "target_scene": request.target_scene,
+                                "error": error.to_string()
+                            }
+                        })),
+                );
+                core.sync_hub(now);
+                return Err(DesktopError::Obs(error.to_string()));
+            }
+        },
+        None => None,
+    };
+
+    // `ops` keeps preview and program unchanged while the OBS call ran.
     let mut core = state.inner.lock();
-    if core.panic_active {
-        return Err(DesktopError::PanicActive);
-    }
     let preview_id = core.preview_match_id.clone();
-    if preview_id.is_empty()
-        || preview_id == core.program_match_id
-        || !core.matches.iter().any(|m| m.match_id == preview_id)
-    {
-        return Err(DesktopError::NoPreview);
-    }
     let old_program = core.program_match_id.clone();
     core.program_match_id = preview_id.clone();
     core.preview_match_id = old_program.clone();
@@ -845,87 +907,220 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
         let m = core.program_ref()?;
         (m.blue.name.clone(), m.orange.name.clone())
     };
+    let (description, obs_payload) = match &obs_receipt {
+        Some(receipt) => (
+            format!(
+                "ATOMIC TAKE → OBS stinger fired → Program cut to {blue} vs {orange} · Overlay WS swapped"
+            ),
+            json!({
+                "applied": true,
+                "target_scene": receipt.target_scene,
+                "overlay_match_id": receipt.overlay_match_id,
+                "stinger_fired": receipt.stinger_fired,
+                "steps": receipt.steps,
+                "elapsed_ms": receipt.elapsed_ms
+            }),
+        ),
+        None => (
+            format!(
+                "ATOMIC TAKE → Program cut to {blue} vs {orange} · Overlay WS swapped (simulated: OBS bridge not attached)"
+            ),
+            json!({ "applied": false, "reason": "obs_bridge_not_attached" }),
+        ),
+    };
+    if let Some(receipt) = &obs_receipt {
+        core.obs_status = ObsStatus::success(format!(
+            "take -> {} in {} ms ({} OBS steps)",
+            receipt.target_scene,
+            receipt.elapsed_ms,
+            receipt.steps.len()
+        ));
+    }
     core.push_event(
         BroadcastEvent::new(preview_id.clone(), BroadcastEventKind::Custom, now)
-            .with_description(format!(
-                "ATOMIC TAKE → OBS stinger fired → Program cut to {blue} vs {orange} · Overlay WS swapped"
-            ))
+            .with_description(description)
             .with_payload(json!({
                 "macro": "take_stinger",
                 "target_match_id": preview_id,
                 "previous_match_id": old_program,
-                "trigger": "manual_producer"
+                "trigger": "manual_producer",
+                "obs": obs_payload
             })),
     );
     core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
-/// Toggle PANIC / STANDBY. Engaging keeps the program match id, cuts the
-/// on-air feed to the intermission desk, and blocks program edits until the
-/// operator clears it.
+/// Producer panic reason passed to the cast-obs standby cut.
+const PANIC_REASON: &str = "producer panic standby";
+
+enum PanicOutcome {
+    Engaged(PanicReceipt),
+    Cleared(Option<ClearPanicReceipt>),
+    Simulated,
+}
+
+/// Toggle PANIC / STANDBY. Engaging cuts OBS Program to the intermission
+/// standby scene, mutes volatile capture sources and keeps the host audio bus
+/// live; clearing restores the previous scene and unmutes the sources.
+///
+/// With a cast-obs bridge attached (Tauri shell) the command fails closed:
+/// local panic state changes only when OBS confirms the cut or the restore.
+/// Without a bridge (browser preview and tests) the toggle is simulated.
 pub fn panic_standby(state: &AppState) -> Result<UiSnapshot, DesktopError> {
+    let _ops = state.ops.lock();
+    let (obs, engage) = {
+        let core = state.inner.lock();
+        (core.obs.clone(), !core.panic_active)
+    };
+
+    // Run the OBS cut / restore without holding the state mutex.
+    let outcome = match &obs {
+        Some(bridge) if engage => bridge
+            .panic(PANIC_REASON)
+            .map(PanicOutcome::Engaged)
+            .map_err(|error| (error.to_string(), "panic_on")),
+        Some(bridge) => bridge
+            .clear_panic()
+            .map(PanicOutcome::Cleared)
+            .map_err(|error| (error.to_string(), "panic_clear")),
+        None => Ok(PanicOutcome::Simulated),
+    };
+    let outcome = match outcome {
+        Ok(outcome) => outcome,
+        Err((error, action)) => {
+            let now = now_ms();
+            let mut core = state.inner.lock();
+            let program_id = core.program_match_id.clone();
+            let label = if engage {
+                "PANIC CUT"
+            } else {
+                "PANIC CLEAR"
+            };
+            let effect = if engage {
+                "Panic not engaged · Program unchanged"
+            } else {
+                "Panic stays engaged"
+            };
+            core.obs_status = ObsStatus::failure(action.to_string(), error.clone());
+            let description = format!("OBS {label} FAILED → {error} · {effect}");
+            let panic_active = core.panic_active;
+            core.push_event(
+                BroadcastEvent::new(program_id, BroadcastEventKind::Custom, now)
+                    .with_description(description)
+                    .with_payload(json!({
+                        "action": action,
+                        "panic_active": panic_active,
+                        "obs": { "applied": false, "error": error }
+                    })),
+            );
+            core.sync_hub(now);
+            return Err(DesktopError::Obs(error));
+        }
+    };
+
+    let bridge_attached = obs.is_some();
     let mut core = state.inner.lock();
-    core.panic_active = !core.panic_active;
     let now = now_ms();
+    let (description, obs_payload, obs_action) = match outcome {
+        PanicOutcome::Engaged(receipt) => {
+            core.panic_active = true;
+            (
+                format!(
+                    "PANIC STANDBY ENGAGED → OBS cut to {} · Desktop exposure blocked · Host mics preserved (global bus live, {} ms)",
+                    receipt.standby_scene, receipt.elapsed_ms
+                ),
+                json!({
+                    "applied": true,
+                    "previous_scene": receipt.previous_scene,
+                    "standby_scene": receipt.standby_scene,
+                    "muted_sources": receipt.muted_sources,
+                    "global_bus_live": receipt.global_bus_live,
+                    "elapsed_ms": receipt.elapsed_ms
+                }),
+                format!(
+                    "panic_on -> {} in {} ms (global bus live: {})",
+                    receipt.standby_scene, receipt.elapsed_ms, receipt.global_bus_live
+                ),
+            )
+        }
+        PanicOutcome::Cleared(receipt) => {
+            core.panic_active = false;
+            let (obs_payload, obs_action) = match &receipt {
+                Some(receipt) => (
+                    json!({
+                        "applied": true,
+                        "restored_scene": receipt.restored_scene,
+                        "unmuted_sources": receipt.unmuted_sources,
+                        "global_bus_live": receipt.global_bus_live,
+                        "elapsed_ms": receipt.elapsed_ms
+                    }),
+                    format!(
+                        "panic_off -> {} in {} ms (global bus live: {})",
+                        receipt.restored_scene, receipt.elapsed_ms, receipt.global_bus_live
+                    ),
+                ),
+                None => (
+                    json!({ "applied": false, "reason": "obs_panic_not_active" }),
+                    "panic_off -> OBS panic was not active".to_string(),
+                ),
+            };
+            (
+                format!("PANIC CLEARED → Returned to Match {}", core.program_match_id),
+                obs_payload,
+                obs_action,
+            )
+        }
+        PanicOutcome::Simulated => {
+            core.panic_active = engage;
+            if engage {
+                (
+                    "PANIC STANDBY ENGAGED → Desktop exposure blocked · Host mics preserved (simulated: OBS bridge not attached)".to_string(),
+                    json!({ "applied": false, "reason": "obs_bridge_not_attached" }),
+                    "panic_on (simulated)".to_string(),
+                )
+            } else {
+                (
+                    format!("PANIC CLEARED → Returned to Match {}", core.program_match_id),
+                    json!({ "applied": false, "reason": "obs_bridge_not_attached" }),
+                    "panic_off (simulated)".to_string(),
+                )
+            }
+        }
+    };
+    if bridge_attached {
+        core.obs_status = ObsStatus::success(obs_action);
+    }
     let event = if core.panic_active {
         BroadcastEvent::new(
             core.program_match_id.clone(),
             BroadcastEventKind::Intermission,
             now,
         )
-        .with_description(
-            "PANIC STANDBY ENGAGED → OBS forced to Intermission Desk · Desktop exposure blocked · Host mics preserved",
-        )
-        .with_payload(json!({ "panic_active": true }))
+        .with_description(description)
+        .with_payload(json!({ "panic_active": true, "obs": obs_payload }))
     } else {
         BroadcastEvent::new(
             core.program_match_id.clone(),
             BroadcastEventKind::Custom,
             now,
         )
-        .with_description(format!(
-            "PANIC CLEARED → Returned to Match {}",
-            core.program_match_id
-        ))
-        .with_payload(json!({ "panic_active": false }))
+        .with_description(description)
+        .with_payload(json!({ "panic_active": false, "obs": obs_payload }))
     };
     core.push_event(event);
     core.sync_hub(now);
     Ok(core.snapshot(now))
 }
 
-fn obs_scene_for(match_id: &str) -> String {
-    let prefix = std::env::var("HABIFF_CAST_OBS_SCENE_PREFIX")
-        .unwrap_or_else(|_| "Director - Match ".to_string());
-    if let Some(number) = match_id.strip_prefix('m') {
-        if !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()) {
-            return format!("{prefix}{number}");
-        }
-    }
-    format!("{prefix}{match_id}")
-}
-
-fn obs_observer_source() -> String {
-    std::env::var("HABIFF_CAST_OBS_OBSERVER_SOURCE")
-        .unwrap_or_else(|_| "Observer SRT 01".to_string())
-}
-
-fn obs_take_request(match_id: &str, source: &str) -> TakeMacroRequest {
-    TakeMacroRequest::producer(
-        obs_scene_for(match_id),
-        obs_observer_source(),
-        source.to_string(),
-        match_id.to_string(),
-    )
-    .with_audio_cue("SFX_REDZONE_WHIP")
-}
-
-/// Record an OBS failure in the event log without changing broadcast state.
+/// Record an OBS failure in the event log without rolling back local state.
+/// Used by the replay tag path, which is fail-soft: the clip stays in the
+/// local queue even when OBS cannot save its replay buffer.
 fn record_obs_error(state: &AppState, action: &str, error: String) {
     let mut core = state.inner.lock();
     let now = now_ms();
     let match_id = core.program_match_id.clone();
+    core.obs_status = ObsStatus::failure(action.to_string(), error.clone());
     core.push_event(
         BroadcastEvent::new(match_id, BroadcastEventKind::Custom, now)
             .with_description(format!(
@@ -936,66 +1131,40 @@ fn record_obs_error(state: &AppState, action: &str, error: String) {
     core.sync_hub(now);
 }
 
-/// OBS-aware TAKE: swap Program/Preview immediately, then fire the atomic OBS
-/// stinger macro. OBS failures are recorded in the event log and surfaced via
-/// `UiSnapshot.obs`; they never roll back the operator's manual cut.
+/// Run a blocking Director command on the blocking pool so async callers keep
+/// the runtime free while TAKE / PANIC / replay wait on the cast-obs worker.
+async fn run_blocking<T, F>(f: F) -> Result<T, DesktopError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, DesktopError> + Send + 'static,
+{
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|error| DesktopError::Invalid(format!("blocking command task failed: {error}")))?
+}
+
+/// OBS-aware TAKE entry point for the runtime and async callers. TAKE fails
+/// closed when OBS rejects the macro: Program stays unchanged and the error is
+/// returned to the caller.
 pub async fn take_stinger_with_obs(state: &AppState) -> Result<UiSnapshot, DesktopError> {
-    let (match_id, source) = {
-        let core = state.inner.lock();
-        let preview_id = core.preview_match_id.clone();
-        let m = core
-            .matches
-            .iter()
-            .find(|m| m.match_id == preview_id)
-            .ok_or_else(|| DesktopError::NotFound(format!("preview match {preview_id}")))?;
-        (m.match_id.clone(), m.source.clone())
-    };
-    let snapshot = take_stinger(state)?;
-    if let Err(error) = state.obs().take(obs_take_request(&match_id, &source)).await {
-        record_obs_error(state, "take", error);
-        return get_snapshot(state);
-    }
-    Ok(snapshot)
+    let state = state.clone();
+    run_blocking(move || take_stinger(&state)).await
 }
 
-/// OBS-aware panic toggle: flip the Director panic state immediately, then cut
-/// OBS to the standby scene (or restore it when cleared).
+/// OBS-aware PANIC entry point for the runtime and async callers. PANIC fails
+/// closed: both the engage cut and the clear wait for OBS confirmation.
 pub async fn panic_standby_with_obs(state: &AppState) -> Result<UiSnapshot, DesktopError> {
-    let snapshot = panic_standby(state)?;
-    let active = snapshot.panic_active;
-    let reason = if active {
-        "producer panic standby"
-    } else {
-        "producer cleared panic"
-    };
-    if let Err(error) = state.obs().set_panic(active, reason).await {
-        record_obs_error(state, if active { "panic" } else { "panic_clear" }, error);
-        return get_snapshot(state);
-    }
-    Ok(snapshot)
+    let state = state.clone();
+    run_blocking(move || panic_standby(&state)).await
 }
 
-/// OBS-aware replay tag: record the replay in local state, then ask OBS to save
-/// its Replay Buffer.
+/// OBS-aware replay tag entry point for the runtime and async callers.
 pub async fn tag_replay_with_obs(
     state: &AppState,
     duration_secs: Option<f64>,
 ) -> Result<UiSnapshot, DesktopError> {
-    let (match_id, player) = {
-        let core = state.inner.lock();
-        let program = core.program_ref()?;
-        (program.match_id.clone(), String::new())
-    };
-    let snapshot = tag_replay(state, duration_secs)?;
-    if let Err(error) = state
-        .obs()
-        .save_replay(&match_id, "replay_tagged", &player)
-        .await
-    {
-        record_obs_error(state, "save_replay", error);
-        return get_snapshot(state);
-    }
-    Ok(snapshot)
+    let state = state.clone();
+    run_blocking(move || tag_replay(&state, duration_secs)).await
 }
 
 // ---------------------------------------------------------------------------
@@ -1166,59 +1335,92 @@ pub fn advance_clock(state: &AppState, delta_seconds: f64) -> Result<UiSnapshot,
 
 /// Tag and save a replay clip for the PROGRAM match (OBS SaveReplayBuffer ->
 /// FFmpeg trim -> slow-mo queue -> R2/Sundial metadata).
+///
+/// The local clip is recorded first. When a cast-obs bridge is attached the
+/// OBS replay buffer save runs after the local commit; an OBS failure is
+/// recorded in the event log and `UiSnapshot.obs`, but the clip stays local
+/// (replay tagging is fail-soft, unlike TAKE and PANIC).
 pub fn tag_replay(state: &AppState, duration_secs: Option<f64>) -> Result<UiSnapshot, DesktopError> {
-    let mut core = state.inner.lock();
-    let now = now_ms();
-    let program = core.program_ref()?.clone();
-    let seconds = duration_secs
-        .unwrap_or(DEFAULT_REPLAY_SECONDS)
-        .clamp(1.0, 60.0);
-    let short_id = uuid::Uuid::new_v4().simple().to_string();
-    let id = format!("clip-{}", &short_id[..10]);
-    let file_path = format!("clips/{}/{}.mp4", program.match_id, id);
-    let item = ReplayItem {
-        id: id.clone(),
-        match_id: program.match_id.clone(),
-        event_id: None,
-        label: format!(
-            "{} vs {} · {:.0}s replay",
-            program.blue.name, program.orange.name, seconds
-        ),
-        duration_ms: (seconds * 1000.0).round() as i64,
-        slow_mo: true,
-        file_path: file_path.clone(),
-        created_at_ms: now,
-        r2_key: Some(file_path.clone()),
-    };
-    core.db.save_replay_clip(&ReplayClipRecord {
-        id: item.id.clone(),
-        match_id: item.match_id.clone(),
-        event_id: None,
-        file_path: file_path.clone(),
-        duration_ms: item.duration_ms,
-        slow_mo: true,
-        r2_key: Some(file_path.clone()),
-        created_at_ms: now,
-    })?;
-    core.replays.insert(0, item);
-    core.push_event(
-        BroadcastEvent::new(
-            program.match_id.clone(),
-            BroadcastEventKind::ReplayTagged,
-            now,
+    // Same lock as TAKE / PANIC: keeps OBS command order and obs_status
+    // updates aligned with the single OBS worker queue.
+    let _ops = state.ops.lock();
+    let (obs, match_id, local_snapshot) = {
+        let mut core = state.inner.lock();
+        let now = now_ms();
+        let program = core.program_ref()?.clone();
+        let seconds = duration_secs
+            .unwrap_or(DEFAULT_REPLAY_SECONDS)
+            .clamp(1.0, 60.0);
+        let short_id = uuid::Uuid::new_v4().simple().to_string();
+        let id = format!("clip-{}", &short_id[..10]);
+        let file_path = format!("clips/{}/{}.mp4", program.match_id, id);
+        let item = ReplayItem {
+            id: id.clone(),
+            match_id: program.match_id.clone(),
+            event_id: None,
+            label: format!(
+                "{} vs {} · {:.0}s replay",
+                program.blue.name, program.orange.name, seconds
+            ),
+            duration_ms: (seconds * 1000.0).round() as i64,
+            slow_mo: true,
+            file_path: file_path.clone(),
+            created_at_ms: now,
+            r2_key: Some(file_path.clone()),
+        };
+        core.db.save_replay_clip(&ReplayClipRecord {
+            id: item.id.clone(),
+            match_id: item.match_id.clone(),
+            event_id: None,
+            file_path: file_path.clone(),
+            duration_ms: item.duration_ms,
+            slow_mo: true,
+            r2_key: Some(file_path.clone()),
+            created_at_ms: now,
+        })?;
+        core.replays.insert(0, item);
+        core.push_event(
+            BroadcastEvent::new(
+                program.match_id.clone(),
+                BroadcastEventKind::ReplayTagged,
+                now,
+            )
+            .with_replay_tag(true)
+            .with_description(format!(
+                "REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trimmed {seconds:.0}s clip (0.6x slow-mo queued) → R2 upload + Sundial 9:16 ready"
+            ))
+            .with_payload(json!({
+                "duration_ms": (seconds * 1000.0) as i64,
+                "slow_mo": 0.6,
+                "r2_key": file_path
+            })),
+        );
+        core.sync_hub(now);
+        (
+            core.obs.clone(),
+            program.match_id,
+            core.snapshot(now),
         )
-        .with_replay_tag(true)
-        .with_description(format!(
-            "REPLAY ENGINE → OBS SaveReplayBuffer → FFmpeg trimmed {seconds:.0}s clip (0.6x slow-mo queued) → R2 upload + Sundial 9:16 ready"
-        ))
-        .with_payload(json!({
-            "duration_ms": (seconds * 1000.0) as i64,
-            "slow_mo": 0.6,
-            "r2_key": file_path
-        })),
-    );
-    core.sync_hub(now);
-    Ok(core.snapshot(now))
+    };
+    let Some(bridge) = obs else {
+        return Ok(local_snapshot);
+    };
+    match bridge.save_replay(&match_id, "replay_tagged", "") {
+        Ok(receipt) => {
+            let now = now_ms();
+            let mut core = state.inner.lock();
+            core.obs_status = ObsStatus::success(format!(
+                "replay buffer saved for {} ({}, player: n/a)",
+                receipt.match_id, receipt.event_type
+            ));
+            core.sync_hub(now);
+            Ok(core.snapshot(now))
+        }
+        Err(error) => {
+            record_obs_error(state, "save_replay", error.to_string());
+            get_snapshot(state)
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1449,9 +1651,10 @@ pub fn license_status(
 // Hardware + adapter runtime entry points
 // ---------------------------------------------------------------------------
 
-/// Apply one hardware action to the shared Director command core. This is the
-/// synchronous path used by tests and simple embeds; the desktop runtime uses
-/// the OBS-aware async variants for TAKE/PANIC/replay.
+/// Apply one hardware action to the shared Director command core. TAKE, PANIC
+/// and replay tagging drive OBS whenever a bridge is attached. Async runtime
+/// callers use the `_with_obs` wrappers, which run the blocking OBS waits on
+/// the blocking pool.
 pub fn dispatch_hardware_action(
     state: &AppState,
     action: &cast_hardware::HardwareAction,
@@ -1498,7 +1701,8 @@ pub fn dispatch_hardware_action(
 }
 
 /// Async hardware entry point used by the desktop runtime. TAKE, PANIC and
-/// replay go through the same OBS-aware commands as the Director UI.
+/// replay go through the same OBS-aware commands as the Director UI, run on
+/// the blocking pool so OBS waits never block the async runtime.
 pub async fn dispatch_hardware_action_with_obs(
     state: &AppState,
     action: &cast_hardware::HardwareAction,
