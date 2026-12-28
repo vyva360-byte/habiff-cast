@@ -185,6 +185,13 @@ export interface DeckKeyState {
   action: unknown;
 }
 
+export interface ObsStatus {
+  enabled: boolean;
+  connected: boolean;
+  last_action: string | null;
+  last_error: string | null;
+}
+
 export interface UiSnapshot {
   now_ms: number;
   program_match_id: string;
@@ -199,6 +206,7 @@ export interface UiSnapshot {
   soundboard: SoundboardPadView[];
   hardware_keys: DeckKeyState[];
   overlay_routes: string[];
+  obs: ObsStatus;
 }
 
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped';

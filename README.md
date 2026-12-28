@@ -53,7 +53,7 @@ habiff-cast/
 │   └── overlays/                # Transparent 1080p/4K OBS browser sources (scorebug, ticker,
 │                                #   intermission desk, lower-third)
 ├── scripts/                     # PowerShell 7 preflight, verification and chaos QA harnesses
-└── .github/workflows/ci.yml     # License check, cargo test, pnpm typecheck/build, overlay smoke
+└── .buildkite/pipeline.yml      # Buildkite CI: hosted Linux verify + Windows MSVC cross-compile check
 ```
 
 ## Feature highlights
@@ -149,7 +149,10 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   telemetry-triggered takes with `ManualTakeRequired`. A `TakeMacroRequest`
   runs a pre-check before any mutation and then executes the stinger, Studio
   preview, SRT media-source swap, Studio transition, overlay match-id switch
-  and optional audio cue.
+  and optional audio cue. The desktop Director core attaches `CastObsBridge`
+  (the Tauri shell uses the live `ObwsTransport`) on a worker thread with a
+  10-second timeout. TAKE runs that macro and PANIC runs `panic_standby` /
+  `clear_panic` for real. Both fail closed when OBS rejects the action.
 - **Overlay protocol:** `/ws/overlay` immediately sends the current
   `BroadcastSnapshot` JSON (`matches`, `program_match_id`,
   `preview_match_id`, `panic_active`, `watermark`, `lower_third`,
@@ -175,19 +178,45 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   `fixtures/README.md`; adjust the mapping there if your SOS build differs.
 - Playwright is optional for `scripts/smoke-overlays.mjs`: when not installed
   the script runs HTTP + WebSocket checks only.
-- On the Linux build VM the workspace tests, overlay HTTP+WebSocket smoke
-  check, full 30-minute chaos QA and browser Director UI build pass. The
-  Windows Tauri shell is compiled and tested on a dedicated Windows MSVC lane
-  and packaged as MSI + NSIS installers. Real OBS, Stream Deck HID/MIDI and
-  real audio output remain Windows-hardware acceptance items and are not
-  exercised by the automated suite.
+- CI runs on Buildkite hosted Ubuntu runners (`.buildkite/pipeline.yml`).
+  The Linux lane runs the license check, `cargo test --workspace`, pnpm
+  typecheck/build and overlay validate/build through `scripts/verify-all.ps1`.
+  The Windows lane cross-compiles the Tauri shell and its test binaries for
+  `x86_64-pc-windows-msvc` from Linux with `cargo-xwin` (Windows CRT/SDK
+  headers and `lld-link`), without executing the tests. Real OBS, Stream Deck
+  HID/MIDI and real audio output remain Windows-hardware acceptance items and
+  are not exercised by the automated suite.
+- Native Windows test execution and MSI + NSIS packaging need a Windows runner:
+  a self-hosted Buildkite agent on queue `windows-medium`, or Buildkite hosted
+  Windows queues (Trial, Pro or Enterprise plan). The native commands are
+  `pnpm install --frozen-lockfile`, `pnpm --filter habiff-cast-desktop build`,
+  `cargo check -p habiff-cast-desktop --target x86_64-pc-windows-msvc` and
+  `cargo test -p habiff-cast-desktop --target x86_64-pc-windows-msvc`.
 - In the Tauri shell the Director command core shares one `OverlayHub` with the
   local overlay + touch server (`127.0.0.1:4880`) and applies authenticated
   touch commands to the same state, so TAKE / Preview / Panic / goals update
   every OBS Browser Source. TAKE, PANIC and replay tagging are bridged to
   `cast-obs`: the Tauri command path invokes the OBS v5 take macro, Panic
-  Standby / restore and `SaveReplayBufferWithTag`, while local state remains
-  usable if OBS is offline.
+  Standby / restore and `SaveReplayBufferWithTag`. TAKE and PANIC fail closed
+  when OBS rejects the action, and the Director snapshot reports `obs.enabled`,
+  `obs.connected`, `obs.last_action` and `obs.last_error`. Fail closed means:
+  TAKE leaves Program unchanged; PANIC engage leaves the desk armed unchanged;
+  PANIC clear keeps standby engaged until OBS confirms the restore. A failed
+  OBS call is never retried automatically. A timed-out call is cancelled by the
+  OBS worker and the connection is reset; local state stays fail closed even
+  though OBS may have applied part of the action. Replay tagging stays
+  fail-soft: the clip is saved locally even when OBS cannot save its replay
+  buffer. The browser preview and tests without a bridge run in simulated mode.
+- OBS bridge defaults (override with `HABIFF_CAST_OBS_HOST`,
+  `HABIFF_CAST_OBS_PORT`, `HABIFF_CAST_OBS_PASSWORD`,
+  `HABIFF_CAST_OBS_STANDBY_SCENE`, `HABIFF_CAST_OBS_SCENE_PREFIX`,
+  `HABIFF_CAST_OBS_OBSERVER_SOURCE`): WebSocket v5 on `127.0.0.1:4455`; match
+  scenes `Director - Match <N>` (`m2` -> `Director - Match 2`); one observer
+  media source `Observer SRT 01` repointed to `srt://observer-NN:8890`;
+  standby scene `STANDBY / INTERMISSION`; stinger transition `Habiff Stinger`
+  at 450 ms; short reconnect backoff (3 attempts). The Linux build VM exercises
+  this path against the deterministic mock OBS transport only; a real OBS
+  instance was not available there.
 
 ## Licensing
 

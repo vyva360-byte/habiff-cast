@@ -1972,12 +1972,16 @@ dependencies = [
 name = "habiff-cast-desktop"
 version = "1.0.0"
 dependencies = [
+ "async-trait",
+ "cast-adapters",
  "cast-audio",
  "cast-bootstrap",
  "cast-hardware",
+ "cast-obs",
  "cast-schema",
  "cast-server",
  "ed25519-dalek",
+ "elgato-streamdeck",
  "futures-util",
  "parking_lot",
  "reqwest 0.12.28",

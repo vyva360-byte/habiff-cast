@@ -126,6 +126,41 @@ export default function App() {
               ● PANIC STANDBY
             </span>
           )}
+          <span
+            className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider sm:inline-flex ${
+              !snapshot.obs.enabled
+                ? 'border-line bg-elevated text-ink-dim'
+                : snapshot.obs.connected
+                  ? 'border-tally-preview/50 bg-tally-preview/10 text-[#86EFAC]'
+                  : snapshot.obs.last_error
+                    ? 'border-tally-program/50 bg-tally-program/10 text-[#FCA5A5]'
+                    : 'border-solar/40 bg-solar/10 text-solar-bright'
+            }`}
+            title={
+              snapshot.obs.last_error ??
+              snapshot.obs.last_action ??
+              'OBS WebSocket v5 bridge (connects on TAKE / PANIC)'
+            }
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                !snapshot.obs.enabled
+                  ? 'bg-ink-muted'
+                  : snapshot.obs.connected
+                    ? 'bg-tally-preview'
+                    : snapshot.obs.last_error
+                      ? 'bg-tally-program'
+                      : 'bg-solar'
+              }`}
+            />
+            {!snapshot.obs.enabled
+              ? 'OBS SIMULATED'
+              : snapshot.obs.connected
+                ? 'OBS LIVE'
+                : snapshot.obs.last_error
+                  ? 'OBS ERROR'
+                  : 'OBS BRIDGE'}
+          </span>
           <span className="hidden items-center gap-1.5 rounded-full border border-line bg-elevated px-2.5 py-1 font-mono text-[10px] text-ink-dim sm:inline-flex">
             <span
               className={`h-1.5 w-1.5 rounded-full ${mode === 'TAURI' ? 'bg-tally-preview' : 'bg-solar'}`}
