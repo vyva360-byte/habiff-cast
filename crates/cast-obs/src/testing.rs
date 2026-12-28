@@ -53,6 +53,11 @@ pub struct MockTransport {
     pub muted: HashMap<String, bool>,
     pub program_scene: String,
     pub preview_scene: String,
+    /// Simulates OBS Studio Mode staging a preview switch asynchronously:
+    /// after `set_current_preview_scene`, `current_preview_scene` returns the
+    /// old value for this many readbacks before the new scene becomes visible.
+    pub preview_commit_readbacks: usize,
+    pending_preview: Option<String>,
     pub studio_mode: bool,
     pub connected: bool,
     pub connect_attempts: u32,
@@ -82,6 +87,8 @@ impl Default for MockTransport {
             muted: HashMap::new(),
             program_scene: "Director - Match 1".to_string(),
             preview_scene: "Director - Match 2".to_string(),
+            preview_commit_readbacks: 0,
+            pending_preview: None,
             studio_mode: true,
             connected: false,
             connect_attempts: 0,
@@ -192,6 +199,14 @@ impl ObsTransport for MockTransport {
     async fn current_preview_scene(&mut self) -> Result<Option<String>, TransportError> {
         self.require_connected()?;
         self.calls.push(ObsCall::CurrentPreviewScene);
+        if let Some(pending) = self.pending_preview.clone() {
+            if self.preview_commit_readbacks == 0 {
+                self.preview_scene = pending;
+                self.pending_preview = None;
+            } else {
+                self.preview_commit_readbacks -= 1;
+            }
+        }
         if self.studio_mode {
             Ok(Some(self.preview_scene.clone()))
         } else {
@@ -215,7 +230,12 @@ impl ObsTransport for MockTransport {
         }
         self.calls
             .push(ObsCall::SetPreviewScene(scene.to_string()));
-        self.preview_scene = scene.to_string();
+        if self.preview_commit_readbacks > 0 {
+            self.pending_preview = Some(scene.to_string());
+        } else {
+            self.preview_scene = scene.to_string();
+            self.pending_preview = None;
+        }
         Ok(())
     }
 

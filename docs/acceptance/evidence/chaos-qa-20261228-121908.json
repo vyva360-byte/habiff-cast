@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-12-28T12:19:08.0841906Z",
+  "host": "lplp1t6fte",
+  "platform": "Unix 7.0.0.38",
+  "quick": false,
+  "flood_seconds": 1800,
+  "git_commit": "a522f01",
+  "overall": "READY",
+  "total_duration_ms": 1917315,
+  "gates": [
+    {
+      "name": "telemetry_flood",
+      "status": "PASS",
+      "duration_ms": 1819871,
+      "evidence": "4 matches x 1800s; updates=93400329; p50=0.03ms; p99=0.093ms; max=340.799ms; rss=10.3MB (limits: p99<15ms, rss<120MB)",
+      "metrics": {
+        "p50_ms": 0.03,
+        "rss_kb": 10596,
+        "matches": 4,
+        "updates": 93400329,
+        "p99_ms": 0.093,
+        "max_ms": 340.799,
+        "seconds": 1800
+      }
+    },
+    {
+      "name": "overtime_fsm_torture",
+      "status": "PASS",
+      "duration_ms": 7535,
+      "evidence": "overtime_fsm_torture_mid_ot_disconnect_reconnect_and_ot_goal passed=1 (0:00 tie -> OvertimeCountUp -> 5s disconnect -> reconnect -> OT goal; clock never freezes, Roster Lock names hold)",
+      "metrics": {
+        "passed": 1
+      }
+    },
+    {
+      "name": "obs_drop_panic_drill",
+      "status": "PASS",
+      "duration_ms": 38654,
+      "evidence": "mode=live-obs-detected + mock-drill-suite; cast-obs tests passed=20 (auto-reconnect backoff <3s, Panic Standby Program cut <150ms, global audio buses preserved)",
+      "metrics": {
+        "mode": "live-obs-detected + mock-drill-suite",
+        "obs_port_4455_open": true,
+        "passed": 20
+      }
+    },
+    {
+      "name": "cloud_disconnect_resilience",
+      "status": "PASS",
+      "duration_ms": 42745,
+      "evidence": "offline Ed25519 license tests passed=9; cast-server tests passed=10 (manual Preview->Take + touch PIN); local overlays served on :14880 smoke ok (http+ws only (playwright not installed)); cloud sync resync covered by habiff-cast-pro room-hub tests",
+      "metrics": {
+        "license_passed": 9,
+        "port": 14880,
+        "server_passed": 10,
+        "smoke_mode": "http+ws only (playwright not installed)"
+      }
+    },
+    {
+      "name": "replay_sidecar_hygiene",
+      "status": "PASS",
+      "duration_ms": 8510,
+      "evidence": "sidecar zero-orphan test=PASS (passed=1); pro_replay=PASS (pro replay tests passed=1; CLI mock planned=5 ready=5 failed=0 (5 rapid event-tagged clips, zero Failed))",
+      "metrics": {
+        "pro_replay": "PASS",
+        "sidecar_orphans": "PASS"
+      }
+    }
+  ]
+}

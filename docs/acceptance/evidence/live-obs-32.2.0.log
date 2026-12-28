@@ -1,0 +1,48 @@
+warning: value assigned to `last_error` is never read
+   --> crates/cast-obs/src/controller.rs:275:30
+    |
+275 |         let mut last_error = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+283 |                     last_error = err.0;
+    |                     ---------- `last_error` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cast-obs` (lib) generated 1 warning
+warning: unused import: `cast_schema::types::now_ms`
+  --> apps/desktop/src-tauri/src/runtime.rs:13:5
+   |
+13 | use cast_schema::types::now_ms;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `default_midi_bindings` is never used
+   --> apps/desktop/src-tauri/src/runtime.rs:291:4
+    |
+291 | fn default_midi_bindings() -> Vec<cast_hardware::MidiBinding> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `habiff-cast-desktop` (lib) generated 2 warnings (run `cargo fix --lib -p habiff-cast-desktop` to apply 1 suggestion)
+   Compiling habiff-cast-desktop v1.0.0 (/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 1.26s
+     Running tests/live_obs_tests.rs (target/debug/build/habiff-cast-desktop/fb534235bb8964cb/out/live_obs_tests-fb534235bb8964cb)
+
+running 3 tests
+test live_obs_director_take_panic_replay_roundtrip ... LIVE_OBS take1 rpc_ms=57 program_ms=1 stinger_preview_swap_ms=774 (450 ms stinger)
+LIVE_OBS take2 (touch, missing port mapped) program_ms=1 stinger_preview_swap_ms=736
+LIVE_OBS panic_engage command_ms=18 obs_program_ms=3 budget_ms=150
+LIVE_OBS panic_clear command_ms=10 obs_program_ms=2
+LIVE_OBS replay_saved path=/tmp/obs-lab/rec/Replay 2026-12-28 13-12-27.mp4 bytes=1108333
+LIVE_OBS_OK program=m3 preview=m2 scene=Director - Match 3
+ok
+test live_obs_missing_scene_take_and_panic_fail_closed ... LIVE_OBS_FAIL_CLOSED_OK
+ok
+test live_obs_offline_fails_closed_when_obs_is_unreachable ... SKIP live_obs_offline_fails_closed_when_obs_is_unreachable: set HABIFF_CAST_LIVE_OBS_OFFLINE=1 with OBS stopped
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s
+

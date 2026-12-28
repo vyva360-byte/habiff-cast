@@ -1,0 +1,39 @@
+warning: value assigned to `last_error` is never read
+   --> crates/cast-obs/src/controller.rs:275:30
+    |
+275 |         let mut last_error = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+283 |                     last_error = err.0;
+    |                     ---------- `last_error` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cast-obs` (lib) generated 1 warning
+warning: unused import: `cast_schema::types::now_ms`
+  --> apps/desktop/src-tauri/src/runtime.rs:13:5
+   |
+13 | use cast_schema::types::now_ms;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `default_midi_bindings` is never used
+   --> apps/desktop/src-tauri/src/runtime.rs:291:4
+    |
+291 | fn default_midi_bindings() -> Vec<cast_hardware::MidiBinding> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `habiff-cast-desktop` (lib) generated 2 warnings (run `cargo fix --lib -p habiff-cast-desktop` to apply 1 suggestion)
+   Compiling habiff-cast-desktop v1.0.0 (/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 2.37s
+     Running tests/live_obs_tests.rs (target/debug/build/habiff-cast-desktop/fb534235bb8964cb/out/live_obs_tests-fb534235bb8964cb)
+
+running 1 test
+LIVE_OBS_OFFLINE_OK elapsed_take_ms=305
+test live_obs_offline_fails_closed_when_obs_is_unreachable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.92s
+

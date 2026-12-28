@@ -20,8 +20,8 @@ pub use audio_guard::GlobalAudioGuard;
 pub use controller::{
     reconnect_backoff_ms, ClearPanicReceipt, ConnectionState, Inventory, NoopOverlayNotifier,
     ObsConfig, ObsController, OverlayNotifier, PanicReceipt, ReplayRequest, TakeMacroRequest,
-    TakeReceipt, TakeTrigger, DEFAULT_HOST, DEFAULT_PORT, DEFAULT_STANDBY_SCENE,
-    DEFAULT_STINGER_TRANSITION,
+    TakeReceipt, TakeTrigger, DEFAULT_HOST, DEFAULT_PANIC_TRANSITION, DEFAULT_PORT,
+    DEFAULT_STANDBY_SCENE, DEFAULT_STINGER_TRANSITION,
 };
 pub use error::ObsError;
 pub use transport::{ObsTransport, ObwsTransport, TransportError};
@@ -456,6 +456,101 @@ mod tests {
         assert_eq!(inv.preview_scene.as_deref(), Some("Director - Match 2"));
         let again = obs.discover().await.unwrap();
         assert_eq!(inv, again);
+    }
+
+    #[tokio::test]
+    async fn panic_uses_hard_cut_transition_before_cutting_program() {
+        let mut obs = controller(MockTransport::new());
+        obs.connect().await.unwrap();
+        obs.transport_mut().calls.clear();
+
+        obs.panic_standby("stinger must not delay the cut").await.unwrap();
+        assert_eq!(obs.transport().stinger_transition, Some(("Cut".to_string(), 0)));
+        let mutating = obs.transport().mutating_calls();
+        let cut_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::SetTransition { name, duration_ms } if name == "Cut" && *duration_ms == 0))
+            .expect("panic must select the Cut transition");
+        let program_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::SetProgramScene(s) if s == "STANDBY / INTERMISSION"))
+            .expect("panic must cut Program to standby");
+        assert!(cut_idx < program_idx, "Cut must be selected before the Program cut");
+
+        obs.transport_mut().calls.clear();
+        obs.transport_mut().stinger_transition = Some(("Habiff Stinger".to_string(), 450));
+        obs.clear_panic().await.unwrap().expect("panic was active");
+        assert_eq!(obs.transport().stinger_transition, Some(("Cut".to_string(), 0)));
+        let mutating = obs.transport().mutating_calls();
+        let cut_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::SetTransition { name, duration_ms } if name == "Cut" && *duration_ms == 0))
+            .expect("panic clear must select the Cut transition");
+        let restore_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::SetProgramScene(s) if s == "Director - Match 1"))
+            .expect("panic clear must restore Program");
+        assert!(cut_idx < restore_idx, "Cut must be selected before the Program restore");
+    }
+
+    #[test]
+    fn config_defaults_panic_transition_to_cut() {
+        let cfg = config();
+        assert_eq!(cfg.panic_transition, "Cut");
+        assert_eq!(cfg.stinger_duration_ms, 450);
+        assert_eq!(cfg.stinger_transition, "Habiff Stinger");
+    }
+
+    #[tokio::test]
+    async fn take_waits_for_obs_preview_confirmation_before_trigger() {
+        // Real OBS 32.2 can acknowledge SetCurrentPreviewScene before Studio
+        // Mode stages it; triggering too early cut Program to the OLD preview.
+        let mut mock = MockTransport::new();
+        mock.preview_scene = "STANDBY / INTERMISSION".to_string();
+        mock.preview_commit_readbacks = 2;
+        let mut obs = controller(mock);
+        obs.connect().await.unwrap();
+        let notifier = RecordingOverlayNotifier::new();
+
+        let receipt = obs.take_macro(&request(), &notifier).await.unwrap();
+
+        assert_eq!(receipt.target_scene, "Director - Match 2");
+        assert_eq!(
+            receipt.steps,
+            vec![
+                "set_transition:Habiff Stinger@450ms",
+                "preview_scene:Director - Match 2",
+                "observer_source:Observer SRT 01=srt://observer-02:8890",
+                "trigger_studio_transition",
+                "overlay_switch:match-2",
+                "audio_cue:SFX_REDZONE_WHIP",
+            ],
+            "internal preview confirmation must not change the public step list"
+        );
+        let mock = obs.transport();
+        assert_eq!(
+            mock.program_scene, "Director - Match 2",
+            "trigger must cut to the confirmed preview, not the stale one"
+        );
+        let mutating = mock.mutating_calls();
+        let preview_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::SetPreviewScene(s) if s == "Director - Match 2"))
+            .expect("preview step");
+        let trigger_idx = mutating
+            .iter()
+            .position(|c| matches!(c, ObsCall::TriggerStudioTransition))
+            .expect("trigger step");
+        assert!(preview_idx < trigger_idx);
+        let reads = mock
+            .calls
+            .iter()
+            .filter(|c| matches!(c, ObsCall::CurrentPreviewScene))
+            .count();
+        assert!(
+            reads >= 3,
+            "expected readback polling until the preview committed, got {reads} reads"
+        );
     }
 
     #[tokio::test]

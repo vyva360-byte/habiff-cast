@@ -93,6 +93,7 @@ button { font-family: inherit; }
 .watermark.hidden { display: none; }
 
 /* ================= SCOREBUG ================= */
+.scorebug-root.empty .scorebug-wrap { display: none; }
 .scorebug-root .scorebug-wrap {
   position: absolute;
   top: 44px;

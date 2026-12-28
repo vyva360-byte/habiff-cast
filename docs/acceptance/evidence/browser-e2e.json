@@ -1,0 +1,116 @@
+{
+  "kind": "browser_e2e_synthetic_local",
+  "started_at": "2026-12-28T13:49:55.251Z",
+  "server_bin": "/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/target/debug/cast-server",
+  "ui_dir": "/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/apps/desktop/dist",
+  "checks": [
+    {
+      "name": "overlay_initial_scorebug",
+      "ok": true,
+      "detail": "OBSIDIAN 3-1 APEX NOVA"
+    },
+    {
+      "name": "overlay_initial_ticker",
+      "ok": true,
+      "detail": "8 items"
+    },
+    {
+      "name": "overlay_initial_intermission",
+      "ok": true,
+      "detail": "4 rows"
+    },
+    {
+      "name": "overlay_initial_lower_third",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "name": "touch_auth_rejects_wrong_pin",
+      "ok": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "touch_auth_accepts_pin_token",
+      "ok": true,
+      "detail": "token length 64"
+    },
+    {
+      "name": "touch_ui_pin_login_focus_and_mobile_layout",
+      "ok": true,
+      "detail": "status=CONNECTED focus=2px"
+    },
+    {
+      "name": "touch_preview_take_updates_program_and_overlays",
+      "ok": true,
+      "detail": "program=m3 scorebug=KINETIC vs FROSTBITE takeOutline=none"
+    },
+    {
+      "name": "touch_lower_third_next_and_hide",
+      "ok": true,
+      "detail": "HABIFF CAST -> UP NEXT"
+    },
+    {
+      "name": "touch_panic_engage_and_clear",
+      "ok": true,
+      "detail": "engaged -> hidden overlays -> cleared -> restored"
+    },
+    {
+      "name": "touch_replay_and_sfx_ack",
+      "ok": true,
+      "detail": "ACK ReplayTag + event=replay_tagged; ACK Sfx (standalone server has no audio bus)"
+    },
+    {
+      "name": "malformed_snapshot_rejected_safely",
+      "ok": true,
+      "detail": "{\"afterNullIsObject\":true,\"afterBadMatches\":0,\"afterBadProgram\":null,\"afterBadLower\":null}"
+    },
+    {
+      "name": "overlay_escaping_no_injection",
+      "ok": true,
+      "detail": "names/scores/lower-third rendered as inert text; no script/img injected"
+    },
+    {
+      "name": "empty_matches_and_missing_team_fields",
+      "ok": true,
+      "detail": "cleared scorebug; partial defaults BLUE TEAM/ORANGE TEAM"
+    },
+    {
+      "name": "idempotent_snapshot_and_duplicate_goal_event",
+      "ok": true,
+      "detail": "scorebug DOM stable, ticker items=8"
+    },
+    {
+      "name": "overlay_reconnect_state_recovery",
+      "ok": true,
+      "detail": "kept last state during outage; reconnected and adopted fresh snapshot"
+    },
+    {
+      "name": "director_ui_browser_mode_shortcuts_and_badge",
+      "ok": true,
+      "detail": "simulated badge, Enter/P/R shortcuts, focus=2px on \"01Director Deck\", 1024 overflow=0"
+    },
+    {
+      "name": "director_ui_tauri_bridge_badge_states",
+      "ok": true,
+      "detail": "bridge=\"HABIFF CASTcast.habiff.si · Director Deck01Director Deck02Roster Lock03VDO Desk0\" live=\"HABIFF CASTcast.habiff.si · Director Deck01Director Deck02Ro\" error=\"HABIFF CASTcast.habiff.si · Director Deck01Director Deck02Ro\""
+    },
+    {
+      "name": "touch_ws_unauthorized_rejected",
+      "ok": true,
+      "detail": "HTTP upgrade rejected without token/PIN"
+    },
+    {
+      "name": "touch_ws_malformed_message_and_ping",
+      "ok": true,
+      "detail": "welcome, invalid JSON error, pong, unknown action error"
+    },
+    {
+      "name": "no_uncaught_page_errors",
+      "ok": true,
+      "detail": "0 page errors"
+    }
+  ],
+  "passed": 21,
+  "failed": 0,
+  "page_errors": []
+}

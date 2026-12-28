@@ -1,0 +1,23 @@
+[PASS] overlay_initial_scorebug — OBSIDIAN 3-1 APEX NOVA
+[PASS] overlay_initial_ticker — 8 items
+[PASS] overlay_initial_intermission — 4 rows
+[PASS] overlay_initial_lower_third — hidden
+[PASS] touch_auth_rejects_wrong_pin — status 401
+[PASS] touch_auth_accepts_pin_token — token length 64
+[PASS] touch_ui_pin_login_focus_and_mobile_layout — status=CONNECTED focus=2px
+[PASS] touch_preview_take_updates_program_and_overlays — program=m3 scorebug=KINETIC vs FROSTBITE takeOutline=none
+[PASS] touch_lower_third_next_and_hide — HABIFF CAST -> UP NEXT
+[PASS] touch_panic_engage_and_clear — engaged -> hidden overlays -> cleared -> restored
+[PASS] touch_replay_and_sfx_ack — ACK ReplayTag + event=replay_tagged; ACK Sfx (standalone server has no audio bus)
+[PASS] malformed_snapshot_rejected_safely — {"afterNullIsObject":true,"afterBadMatches":0,"afterBadProgram":null,"afterBadLower":null}
+[PASS] overlay_escaping_no_injection — names/scores/lower-third rendered as inert text; no script/img injected
+[PASS] empty_matches_and_missing_team_fields — cleared scorebug; partial defaults BLUE TEAM/ORANGE TEAM
+[PASS] idempotent_snapshot_and_duplicate_goal_event — scorebug DOM stable, ticker items=8
+[PASS] overlay_reconnect_state_recovery — kept last state during outage; reconnected and adopted fresh snapshot
+[PASS] director_ui_browser_mode_shortcuts_and_badge — simulated badge, Enter/P/R shortcuts, focus=2px on "01Director Deck", 1024 overflow=0
+[PASS] director_ui_tauri_bridge_badge_states — bridge="HABIFF CASTcast.habiff.si · Director Deck01Director Deck02Roster Lock03VDO Desk0" live="HABIFF CASTcast.habiff.si · Director Deck01Director Deck02Ro" error="HABIFF CASTcast.habiff.si · Directo
+[PASS] touch_ws_unauthorized_rejected — HTTP upgrade rejected without token/PIN
+[PASS] touch_ws_malformed_message_and_ping — welcome, invalid JSON error, pong, unknown action error
+[PASS] no_uncaught_page_errors — 0 page errors
+
+E2E_BROWSER_OK passed=21 failed=0 out=/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/docs/acceptance/evidence/browser-e2e.json

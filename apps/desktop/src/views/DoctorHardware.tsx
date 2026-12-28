@@ -17,13 +17,11 @@ const STATUS_LABEL: Record<CheckStatus, string> = {
   skipped: 'SKIP',
 };
 
+// Must match default_midi_bindings() in src-tauri/src/runtime.rs.
 const MIDI_BINDINGS = [
-  { input: 'Note 36 · Ch 1', action: 'TAKE WITH STINGER', kind: 'Note' },
-  { input: 'Note 37 · Ch 1', action: 'PANIC / STANDBY', kind: 'Note' },
-  { input: 'Note 38 · Ch 1', action: 'TAG & SAVE REPLAY', kind: 'Note' },
-  { input: 'Note 40 · Ch 1', action: 'SOUNDBOARD · GOAL HORN', kind: 'Note' },
-  { input: 'CC 7 · Ch 1', action: 'MASTER VOLUME', kind: 'Control Change' },
-  { input: 'CC 1 · Ch 1', action: 'SOUNDBOARD · AIR HORN', kind: 'Control Change' },
+  { input: 'Note 60 · Ch 1', action: 'TAKE WITH STINGER', kind: 'Note' },
+  { input: 'Note 61 · Ch 1', action: 'PANIC / STANDBY', kind: 'Note' },
+  { input: 'Note 62 · Ch 1', action: 'TAG & SAVE REPLAY', kind: 'Note' },
 ];
 
 export function DoctorHardware() {

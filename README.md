@@ -214,9 +214,43 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   scenes `Director - Match <N>` (`m2` -> `Director - Match 2`); one observer
   media source `Observer SRT 01` repointed to `srt://observer-NN:8890`;
   standby scene `STANDBY / INTERMISSION`; stinger transition `Habiff Stinger`
-  at 450 ms; short reconnect backoff (3 attempts). The Linux build VM exercises
-  this path against the deterministic mock OBS transport only; a real OBS
-  instance was not available there.
+  at 450 ms; short reconnect backoff (3 attempts). Read requests fall back to a
+  raw WebSocket v5 call when OBS 28-30.x omits UUID fields, and TAKE polls
+  `CurrentPreviewScene` before triggering the stinger so the preview is staged.
+- Live OBS evidence (2026-12-28): a disposable Linux lab ran the live lane
+  against OBS Studio 30.0.2 + obs-websocket 5.3.4 and OBS Studio 32.2.0 +
+  obs-websocket 5.7.4 with synthetic scenes and local media. Both passed TAKE
+  with stinger, observer source remap (including a missing port mapped to
+  `:8890`), PANIC engage/clear, replay buffer save, and fail-closed checks.
+  The lane is opt-in with `HABIFF_CAST_LIVE_OBS=1` (plus
+  `HABIFF_CAST_LIVE_OBS_MEDIA=<path>`; `HABIFF_CAST_LIVE_OBS_OFFLINE=1` for the
+  offline test). These are synthetic lab results, not native Windows or
+  physical hardware acceptance.
+
+## Acceptance status and evidence
+
+- Durable status and blockers: [`PROJECT-STATUS.md`](PROJECT-STATUS.md)
+- Machine-readable ledger: [`docs/acceptance/ledger.json`](docs/acceptance/ledger.json)
+- Evidence and checksums: [`docs/acceptance/evidence/`](docs/acceptance/evidence/)
+- Native Windows runbook: [`docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md`](docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md)
+- Physical device scripts: [`docs/acceptance/MANUAL-DEVICE-ACCEPTANCE.md`](docs/acceptance/MANUAL-DEVICE-ACCEPTANCE.md)
+
+Browser acceptance (overlays, touch control, Director UI) runs against the
+real local server and the built desktop bundle with Playwright Chromium:
+
+```bash
+cargo build -p cast-server
+pnpm -r build
+HABIFF_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs \
+  node scripts/e2e-browser-acceptance.mjs --out reports/acceptance/browser-e2e.json
+```
+
+The browser test uses synthetic local data and an injected Tauri IPC mock for
+the OBS badge states. It is not native Tauri or Windows acceptance.
+
+Native Windows runtime, installers, physical devices, and signing are still
+**blocked**; see `PROJECT-STATUS.md` for the exact prerequisites. Do not treat
+cross-compile or browser-preview results as native acceptance.
 
 ## Licensing
 

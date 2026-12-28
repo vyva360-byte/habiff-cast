@@ -1,0 +1,525 @@
+== license-check ==
+LICENSE_CHECK_OK files=142 repo=habiff-cast mode=open-core
+== cargo-test-workspace ==
+   Compiling cast-server v1.0.0 (/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/crates/cast-server)
+warning: value assigned to `last_error` is never read
+   --> crates/cast-obs/src/controller.rs:275:30
+    |
+275 |         let mut last_error = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+283 |                     last_error = err.0;
+    |                     ---------- `last_error` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cast-obs` (lib) generated 1 warning
+warning: `cast-obs` (lib test) generated 1 warning (1 duplicate)
+   Compiling habiff-cast-desktop v1.0.0 (/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/apps/desktop/src-tauri)
+warning: unused import: `cast_schema::types::now_ms`
+  --> apps/desktop/src-tauri/src/runtime.rs:13:5
+   |
+13 | use cast_schema::types::now_ms;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `default_midi_bindings` is never used
+   --> apps/desktop/src-tauri/src/runtime.rs:291:4
+    |
+291 | fn default_midi_bindings() -> Vec<cast_hardware::MidiBinding> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `habiff-cast-desktop` (lib test) generated 2 warnings (2 duplicates)
+warning: `habiff-cast-desktop` (lib) generated 2 warnings (run `cargo fix --lib -p habiff-cast-desktop` to apply 1 suggestion)
+warning: unused dependency `tracing`
+  --> crates/cast-bootstrap/Cargo.toml:14:1
+   |
+14 | tracing = { workspace = true }
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tracing`
+warning: `cast-bootstrap` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 13.26s
+     Running unittests src/lib.rs (target/debug/build/cast-adapters/26d3bb4bc39a4013/out/cast_adapters-26d3bb4bc39a4013)
+
+running 22 tests
+test common::tests::phase_and_event_parsing ... ok
+test adapter::tests::backoff_doubles_and_caps ... ok
+test common::tests::player_parsing_clamps_boost ... ok
+test common::tests::side_parsing_accepts_aliases ... ok
+test cs2::tests::roster_lock_overrides_gsi_team_names ... ok
+test cs2::tests::invalid_payload_is_rejected ... ok
+test cs2::tests::twelve_twelve_enters_overtime_count_up ... ok
+test cs2::tests::warmup_live_and_gameover_flow ... ok
+test lol::tests::game_end_ends_match ... ok
+test manual::tests::commands_deserialize_from_fixture_shape ... ok
+test lol::tests::parses_scores_players_clock_and_clutch_events ... ok
+test manual::tests::overtime_goal_ends_match ... ok
+test manual::tests::setting_clock_to_zero_triggers_fsm_not_stuck_clock ... ok
+test sos::tests::goal_in_overtime_ends_match_and_emits_events ... ok
+test manual::tests::start_pause_resume_and_adjust_clock ... ok
+test sos::tests::roster_lock_replaces_dirty_lobby_names_mid_match ... ok
+test sos::tests::roster_lock_is_applied_on_construction ... ok
+test sos::tests::statfeed_goal_increments_score_once ... ok
+test webhook::tests::overtime_goal_and_match_end ... ok
+test webhook::tests::rejects_other_match_and_bad_payloads ... ok
+test webhook::tests::loopback_http_receiver_acknowledges_and_emits_updates ... ok
+test webhook::tests::update_merges_scores_players_and_events ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/bin/cast-fleet-sim.rs (target/debug/build/cast-adapters/88efe419a03f2bdd/out/cast_fleet_sim-88efe419a03f2bdd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chaos_ot_torture.rs (target/debug/build/cast-adapters/2605e3e5f3356b8f/out/chaos_ot_torture-2605e3e5f3356b8f)
+
+running 1 test
+test overtime_fsm_torture_mid_ot_disconnect_reconnect_and_ot_goal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cs2_gsi_http.rs (target/debug/build/cast-adapters/8b97738f935e3cb7/out/cs2_gsi_http-8b97738f935e3cb7)
+
+running 1 test
+test cs2_gsi_http_receiver_accepts_fixture_payloads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/lol_manual_webhook.rs (target/debug/build/cast-adapters/756a191ab917e473/out/lol_manual_webhook-756a191ab917e473)
+
+running 3 tests
+test lol_fixture_replay_to_game_end ... ok
+test manual_fixture_command_sequence ... ok
+test webhook_fixture_update_sequence_reaches_overtime_winner ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rl_ot_fixture.rs (target/debug/build/cast-adapters/2e6f11b432288e73/out/rl_ot_fixture-2e6f11b432288e73)
+
+running 1 test
+test full_overtime_match_replays_with_roster_lock_and_heat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sos_websocket_live_test.rs (target/debug/build/cast-adapters/4a87f0fef84c50a6/out/sos_websocket_live_test-4a87f0fef84c50a6)
+
+running 1 test
+test sos_adapter_connects_to_live_websocket_and_streams_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+     Running tests/stale_heartbeat.rs (target/debug/build/cast-adapters/d697a0063e199a2c/out/stale_heartbeat-d697a0063e199a2c)
+
+running 2 tests
+test webhook_adapter_goes_degraded_too ... ok
+test stale_heartbeat_after_three_seconds_preserves_score_and_unlocks_manual ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/cast-audio/4f69239750767b12/out/cast_audio-4f69239750767b12)
+
+running 15 tests
+test engine::tests::default_backend_plays_and_stops ... ok
+test engine::tests::device_selection_and_unknown_device ... ok
+test engine::tests::effective_gain_multiplies_and_clamps ... ok
+test engine::tests::ducking_reduces_gain_and_restores ... ok
+test engine::tests::load_bank_validates_sorts_and_keeps_old_bank_on_error ... ok
+test engine::tests::master_volume_clamps_to_unit_range ... ok
+test engine::tests::load_bank_from_db_reads_rows ... ok
+test engine::tests::pad_validation_rejects_bad_values ... ok
+test engine::tests::stop_all_delegates_to_backend ... ok
+test engine::tests::supported_audio_formats ... ok
+test engine::tests::trigger_records_receipt_with_effective_gain ... ok
+test engine::tests::unknown_pad_returns_error ... ok
+test threaded::tests::threaded_backend_plays_stops_and_lists_devices ... ignored, requires a physical audio output device and sfx/test.wav; live audio is unverified
+test threaded::tests::threaded_simulated_backend_runs_commands_without_a_device_file ... ok
+test threaded::tests::test_threaded_backend_does_not_deadlock_on_drop ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/build/cast-bootstrap/48d8511c8c1da786/out/cast_bootstrap-48d8511c8c1da786)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/doctor_tests.rs (target/debug/build/cast-bootstrap/0db58021782e6a1a/out/doctor_tests-0db58021782e6a1a)
+
+running 9 tests
+test doctor_on_non_windows_warns_instead_of_failing ... ok
+test doctor_passes_with_fake_windows_rig ... ok
+test doctor_reports_blocking_failures_on_windows_with_missing_dependencies ... ok
+test bakkesmod_plugin_detection ... ok
+test obs_install_version_checks ... ok
+test nvenc_encoder_detection_parses_ffmpeg_output ... ok
+test port_checks_detect_busy_ports ... ok
+test version_helpers ... ok
+test sidecar_checksum_check_detects_match_and_tamper ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sidecar_tests.rs (target/debug/build/cast-bootstrap/762e92f81a6a050b/out/sidecar_tests-762e92f81a6a050b)
+
+running 11 tests
+test black_frame_detector_flags_sustained_black ... ok
+test mediamtx_config_renders_all_observer_paths ... ok
+test restart_backoff_is_capped ... ok
+test sha256_helpers ... ok
+test restart_failed_skips_healthy_and_never_started_sidecars ... ok
+test sidecar_health_check_uses_tcp_port ... ok
+test sidecar_spec_builders ... ok
+test sidecar_supervisor_leaves_zero_orphans ... ok
+test sidecar_checksum_verification_blocks_tampered_binaries ... ok
+test unknown_sidecar_start_is_not_found ... ok
+test supervisor_detects_exited_child_and_restarts_with_backoff ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running unittests src/lib.rs (target/debug/build/cast-hardware/ae31fd166b88b73c/out/cast_hardware-ae31fd166b88b73c)
+
+running 20 tests
+test companion::tests::parses_ping_and_flat_commands ... ok
+test companion::tests::parses_tagged_action_objects ... ok
+test companion::tests::state_message_serializes_flat_fields ... ok
+test companion::tests::rejects_malformed_and_unknown_commands ... ok
+test deck::tests::simulated_deck_records_painted_keys ... ok
+test deck::tests::simulated_deck_rejects_empty_paint ... ok
+test midi::tests::bindings_round_trip_through_json ... ok
+test midi::tests::ignores_short_system_and_unsupported_messages ... ok
+test midi::tests::mapper_maps_note_and_cc_bindings ... ok
+test midi::tests::mapper_respects_channel_and_unbound_controls ... ok
+test midi::tests::parses_note_on_off_and_control_change ... ok
+test tally::tests::debouncer_blocks_double_cuts_per_key ... ok
+test tally::tests::flash_cycle_is_500ms ... ok
+test tally::tests::function_keys_and_match_key_actions ... ok
+test tally::tests::hardware_action_json_is_tagged ... ok
+test tally::tests::heat_above_80_flashes_amber_only_when_idle ... ok
+test tally::tests::labels_default_when_missing_or_blank ... ok
+test tally::tests::match_count_caps_at_twelve_slots ... ok
+test tally::tests::program_and_preview_tallies ... ok
+test tally::tests::program_tally_wins_over_preview_and_heat ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/companion_ws.rs (target/debug/build/cast-hardware/a02bcee54f364507/out/companion_ws-a02bcee54f364507)
+
+running 2 tests
+test companion_reports_bad_messages_and_survives_client_disconnect ... ok
+test companion_greets_sends_commands_and_broadcasts_state ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src/lib.rs (target/debug/build/cast-obs/518602ffb1328c90/out/cast_obs-518602ffb1328c90)
+
+running 23 tests
+test tests::clear_panic_restores_previous_scene_and_unmutes_sources ... ok
+test tests::config_defaults_panic_transition_to_cut ... ok
+test tests::config_debug_redacts_password ... ok
+test tests::connect_enforces_studio_mode_and_discovers_inventory ... ok
+test tests::connect_gives_up_after_max_attempts ... ok
+test tests::connect_recovers_after_two_failures_with_backoff ... ok
+test tests::discover_returns_inventory_and_can_be_called_twice ... ok
+test tests::enforces_studio_mode_before_preview ... ok
+test tests::global_audio_guard_check_passes_on_default_rig_and_fails_if_muted ... ok
+test tests::global_audio_guard_rejects_overlap_between_volatile_and_global ... ok
+test tests::panic_does_not_overwrite_previous_scene_when_already_active ... ok
+test tests::panic_standby_cuts_mutes_captures_and_keeps_global_audio_live ... ok
+test tests::panic_uses_hard_cut_transition_before_cutting_program ... ok
+test tests::global_audio_guard_rejects_missing_global_input_without_cut ... ok
+test tests::preview_scene_never_changes_program ... ok
+test tests::reconnect_backoff_is_exponential_and_capped ... ok
+test tests::replay_buffer_save_records_tag_metadata ... ok
+test tests::take_macro_executes_atomic_steps_in_order ... ok
+test tests::take_precheck_missing_observer_source_leaves_no_mutations ... ok
+test tests::take_precheck_missing_scene_leaves_no_mutations ... ok
+test tests::take_waits_for_obs_preview_confirmation_before_trigger ... ok
+test tests::telemetry_trigger_is_rejected_without_any_transport_mutation ... ok
+test tests::reconnect_after_network_drop_within_3s ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running unittests src/lib.rs (target/debug/build/cast-schema/be2a3a100fb284e2/out/cast_schema-be2a3a100fb284e2)
+
+running 51 tests
+test clock::tests::backwards_timestamps_do_not_add_time ... ok
+test clock::tests::intermission_then_next_game_restarts_clock ... ok
+test clock::tests::manual_regulation_override_never_sticks_at_zero ... ok
+test clock::tests::manual_override_sets_phase_and_clock ... ok
+test clock::tests::overtime_goal_ends_match_with_winner ... ok
+test clock::tests::pause_and_resume_preserve_overtime ... ok
+test clock::tests::pause_is_ignored_in_pre_match_and_post_match ... ok
+test clock::tests::pause_and_resume_preserve_regulation_clock ... ok
+test clock::tests::regulation_counts_down_deterministically ... ok
+test clock::tests::regulation_goal_does_not_change_phase ... ok
+test clock::tests::regulation_never_stays_at_zero_after_tick ... ok
+test clock::tests::state_round_trips_through_json ... ok
+test clock::tests::zero_with_lead_ends_match ... ok
+test clock::tests::zero_tie_enters_overtime_count_up ... ok
+test db::tests::event_history_round_trip_in_order ... ok
+test db::tests::match_round_trip_preserves_clock_and_roster ... ok
+test db::tests::roster_lock_round_trip ... ok
+test db::tests::profile_export_import_round_trip ... ok
+test db::tests::team_round_trip_and_validation ... ok
+test events::tests::bus_delivers_events_to_subscribers ... ok
+test events::tests::event_builder_sets_replay_tags ... ok
+test heat::tests::blowout_early_is_low ... ok
+test heat::tests::close_late_regulation_is_high ... ok
+test heat::tests::one_goal_second_half_is_medium ... ok
+test heat::tests::overtime_score_uses_goal_side_helper ... ok
+test heat::tests::paused_overtime_keeps_heat_context ... ok
+test heat::tests::pre_match_and_post_match_are_cold ... ok
+test heat::tests::series_match_point_adds_pressure ... ok
+test heat::tests::tied_overtime_is_high_and_capped ... ok
+test license::tests::malformed_and_unsupported_tokens_are_rejected ... ok
+test db::tests::vdo_rooms_clips_and_pads_round_trip ... ok
+test license::tests::rust_reference_vector_matches_billing_fixture ... ok
+test license::tests::tampered_payload_is_rejected ... ok
+test license::tests::tampered_signature_is_rejected ... ok
+test license::tests::tier_limits_match_pricing_plan ... ok
+test license::tests::tier_round_trips_through_strings ... ok
+test license::tests::valid_token_verifies ... ok
+test license::tests::offline_grace_window_is_fourteen_days ... ok
+test roster::tests::apply_overrides_identity_and_preserves_live_score ... ok
+test roster::tests::apply_rejects_invalid_manifest_without_mutating ... ok
+test roster::tests::official_helpers_and_validation ... ok
+test schema_tests::canonical_schema_contains_all_roots ... ok
+test schema_tests::clock_phase_uses_blueprint_names ... ok
+test types::tests::game_kind_parsing ... ok
+test types::tests::roster_lock_overrides_raw_lobby_names ... ok
+test types::tests::roster_lock_validation ... ok
+test types::tests::score_helpers_work ... ok
+test types::tests::stale_heartbeat_preserves_score_and_unlocks_manual ... ok
+test types::tests::team_validation_rejects_bad_values ... ok
+test types::tests::wins_needed_for_series_formats ... ok
+test license::tests::wrong_key_is_rejected ... ok
+
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/lib.rs (target/debug/build/cast-server/d5fefa24ac50d587/out/cast_server-d5fefa24ac50d587)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/cast-server/af6239090d07b2d2/out/cast_server-af6239090d07b2d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/server_tests.rs (target/debug/build/cast-server/5cb6c0a7cf37da6d/out/server_tests-5cb6c0a7cf37da6d)
+
+running 9 tests
+test hub_orders_matches_by_heat_score ... ok
+test health_and_snapshot_expose_demo_matches_by_heat ... ok
+test overlay_pages_assets_and_touch_page_are_served ... ok
+test overlay_dir_override_serves_custom_html_with_embedded_fallback ... ok
+test touch_auth_locks_out_after_five_failures ... ok
+test unknown_overlay_and_asset_return_404_and_index_lists_routes ... ok
+test ws_overlay_sends_sync_then_broadcast_updates_and_pong ... ok
+test ws_touch_rejects_missing_credentials_and_accepts_pin_query ... ok
+test touch_auth_and_ws_touch_commands_are_delivered ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/touch_bridge_tests.rs (target/debug/build/cast-server/4e35d60932cad594/out/touch_bridge_tests-4e35d60932cad594)
+
+running 1 test
+test touch_commands_drive_the_demo_overlay_hub ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/habiff-cast-desktop/2044096a1f2b28a9/out/habiff_cast_desktop_lib-2044096a1f2b28a9)
+
+running 31 tests
+test commands::tests::advance_clock_ends_non_tied_regulation ... ok
+test commands::tests::advance_clock_ticks_regulation_and_starts_overtime ... ok
+test commands::tests::deck_layout_marks_program_and_preview_tallies ... ok
+test commands::tests::empty_token_keeps_community_tier ... ok
+test commands::tests::fix_dependency_applies_safe_fixes_and_reports ... ok
+test commands::tests::goal_updates_score_heat_and_event_log ... ok
+test commands::tests::hardware_actions_use_obs_for_take_panic_and_replay ... ok
+test commands::tests::initial_snapshot_has_demo_matches_and_community_license ... ok
+test commands::tests::license_status_accepts_valid_signed_token ... ok
+test commands::tests::license_status_falls_back_to_community_on_bad_token ... ok
+test commands::tests::load_preview_rejects_unknown_and_program ... ok
+test commands::tests::overtime_goal_ends_match ... ok
+test commands::tests::panic_standby_preserves_program_and_blocks_goals ... ok
+test commands::tests::preflight_runs_and_reports_checks ... ok
+test commands::tests::roster_lock_overrides_names_and_persists ... ok
+test commands::tests::roster_lock_rejects_unknown_match_and_invalid_manifest ... ok
+test commands::tests::simulate_overtime_toggles_phase_and_heat ... ok
+test commands::tests::soundboard_trigger_returns_receipt_and_unknown_pad_fails ... ok
+test commands::tests::adapter_ingestion_preserves_roster_lock_and_routes_health_by_embedded_id ... ok
+test commands::tests::tag_replay_adds_queue_item_and_db_record ... ok
+test commands::tests::take_requires_preview_not_already_program ... ok
+test commands::tests::take_swaps_preview_and_program_and_emits_event ... ok
+test commands::tests::team_creation_validates_and_lists ... ok
+test commands::tests::vdo_room_generates_pin_and_role_links ... ok
+test obs_bridge::tests::config_defaults_target_local_obs_with_short_retry ... ok
+test obs_bridge::tests::mock_bridge_can_fail_once_without_recording_a_call ... ok
+test obs_bridge::tests::mock_bridge_records_all_operations ... ok
+test obs_bridge::tests::observer_source_defaults_to_single_rig_source ... ok
+test obs_bridge::tests::scene_mapping_uses_match_number ... ok
+test obs_bridge::tests::srt_url_gets_ingest_port_only_when_missing ... ok
+test commands::tests::state_persists_to_sqlite_file ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running unittests src/main.rs (target/debug/build/habiff-cast-desktop/072d2374a4efea6c/out/habiff_cast_desktop-072d2374a4efea6c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/live_obs_tests.rs (target/debug/build/habiff-cast-desktop/fb534235bb8964cb/out/live_obs_tests-fb534235bb8964cb)
+
+running 3 tests
+test live_obs_director_take_panic_replay_roundtrip ... ok
+test live_obs_missing_scene_take_and_panic_fail_closed ... ok
+test live_obs_offline_fails_closed_when_obs_is_unreachable ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/obs_bridge_tests.rs (target/debug/build/habiff-cast-desktop/2638d57c82274a2c/out/obs_bridge_tests-2638d57c82274a2c)
+
+running 8 tests
+test obs_helpers_map_scene_and_srt_feed ... ok
+test panic_drives_intermission_cut_and_clear_restores_obs ... ok
+test panic_clear_keeps_standby_when_obs_goes_down ... ok
+test take_drives_cast_obs_stinger_macro_through_bridge ... ok
+test take_fails_closed_when_obs_rejects_the_macro ... ok
+test panic_fails_closed_when_obs_is_unreachable ... ok
+test touch_take_and_panic_drive_the_obs_bridge ... ok
+test timed_out_obs_take_fails_closed_and_keeps_program ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/obs_command_tests.rs (target/debug/build/habiff-cast-desktop/af5710f6899bda5b/out/obs_command_tests-af5710f6899bda5b)
+
+running 8 tests
+test mock_obs_bridge_contract_is_used_by_command_core ... ok
+test obs_take_failure_fails_closed_and_keeps_program ... ok
+test obs_panic_failure_fails_closed_both_ways ... ok
+test replay_command_path_saves_obs_replay_buffer ... ok
+test replay_tag_keeps_local_clip_when_obs_fails ... ok
+test panic_command_path_cuts_obs_and_restores_it ... ok
+test touch_take_and_panic_also_drive_obs ... ok
+test take_command_path_fires_obs_stinger_macro ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/overlay_bridge_tests.rs (target/debug/build/habiff-cast-desktop/931261c2ec70086b/out/overlay_bridge_tests-931261c2ec70086b)
+
+running 2 tests
+test apply_touch_controls_director_state_and_overlay_hub ... ok
+test overlay_bridge_serves_hub_and_applies_touch_commands ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests cast_adapters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_audio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_bootstrap
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_hardware
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_obs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_schema
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cast_server
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests habiff_cast_desktop_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== pnpm-typecheck ==
+Scope: 2 of 3 workspace projects
+apps/desktop typecheck$ tsc --noEmit
+apps/overlays typecheck$ node --check assets/overlay.js && node scripts/validate.mjs
+apps/overlays typecheck: OVERLAY_VALIDATE_OK (4 overlays, local-only assets, transparent 1920x1080 stage)
+apps/overlays typecheck: Done
+apps/desktop typecheck: Done
+== pnpm-build ==
+Scope: 2 of 3 workspace projects
+apps/desktop build$ tsc --noEmit && vite build
+apps/overlays build$ node scripts/build.mjs
+apps/overlays build:   dist/assets/overlay.css
+apps/overlays build:   dist/assets/overlay.js
+apps/overlays build:   dist/overlay/intermission.html
+apps/overlays build:   dist/overlay/lower-third.html
+apps/overlays build:   dist/overlay/scorebug.html
+apps/overlays build:   dist/overlay/ticker.html
+apps/overlays build: OVERLAY_BUILD_OK 6 files, 39.2 KB -> dist/
+apps/overlays build: Done
+apps/desktop build: vite v8.4.5 building client environment for production...
+apps/desktop build: transforming...
+apps/desktop build: ✓ 35 modules transformed.
+apps/desktop build: rendering chunks...
+apps/desktop build: computing gzip size...
+apps/desktop build: dist/index.html                   0.80 kB │ gzip:  0.43 kB
+apps/desktop build: dist/assets/index-CVc8eQHB.css   38.77 kB │ gzip:  7.37 kB
+apps/desktop build: dist/assets/index-DSzG-EEP.js   296.21 kB │ gzip: 88.58 kB
+apps/desktop build: ✓ built in 536ms
+apps/desktop build: Done
+== overlays-validate ==
+OVERLAY_VALIDATE_OK (4 overlays, local-only assets, transparent 1920x1080 stage)
+== overlays-build ==
+  dist/assets/overlay.css
+  dist/assets/overlay.js
+  dist/overlay/intermission.html
+  dist/overlay/lower-third.html
+  dist/overlay/scorebug.html
+  dist/overlay/ticker.html
+OVERLAY_BUILD_OK 6 files, 39.2 KB -> dist/
+
+
+[32;1mStep                [0m[32;1m Status[0m[32;1m Seconds[0m
+[32;1m----                [0m [32;1m------[0m [32;1m-------[0m
+license-check        PASS      0.20
+cargo-test-workspace PASS     19.30
+pnpm-typecheck       PASS      6.10
+pnpm-build           PASS      8.80
+overlays-validate    PASS      0.10
+overlays-build       PASS      0.10
+
+VERIFY_ALL_OK

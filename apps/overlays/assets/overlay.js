@@ -167,17 +167,83 @@ function setWatermark(snapshot) {
   wm.classList.toggle('hidden', !snapshot.watermark);
 }
 
+function safeNumber(value, fallback = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function normalizeTeam(team, fallbackName) {
+  const source = team && typeof team === 'object' ? team : {};
+  const logo = typeof source.logo_url === 'string' && /^(https?:\/\/|data:image\/)/i.test(source.logo_url)
+    ? source.logo_url
+    : null;
+  return {
+    ...source,
+    name: typeof source.name === 'string' && source.name ? source.name : fallbackName,
+    tag: typeof source.tag === 'string' ? source.tag : '',
+    primary_color: typeof source.primary_color === 'string' ? source.primary_color : '#FF8A3D',
+    secondary_color: typeof source.secondary_color === 'string' ? source.secondary_color : '#0C0F1A',
+    logo_url: logo,
+  };
+}
+
+function normalizeMatch(match) {
+  if (!match || typeof match !== 'object' || typeof match.match_id !== 'string') return null;
+  const clock = match.clock && typeof match.clock === 'object' ? match.clock : {};
+  const heat = match.heat && typeof match.heat === 'object' ? match.heat : {};
+  return {
+    ...match,
+    match_id: match.match_id,
+    game: match.game ?? 'manual',
+    source: typeof match.source === 'string' ? match.source : '',
+    blue: normalizeTeam(match.blue, 'BLUE TEAM'),
+    orange: normalizeTeam(match.orange, 'ORANGE TEAM'),
+    blue_score: safeNumber(match.blue_score),
+    orange_score: safeNumber(match.orange_score),
+    best_of: safeNumber(match.best_of, 1),
+    series_blue_wins: safeNumber(match.series_blue_wins),
+    series_orange_wins: safeNumber(match.series_orange_wins),
+    clock: {
+      ...clock,
+      phase: typeof clock.phase === 'string' ? clock.phase : 'REGULATION',
+      regulation_length_ms: safeNumber(clock.regulation_length_ms, 300000),
+      remaining_ms: safeNumber(clock.remaining_ms),
+      overtime_elapsed_ms: safeNumber(clock.overtime_elapsed_ms),
+      countdown_ms: safeNumber(clock.countdown_ms),
+      last_tick_ms: safeNumber(clock.last_tick_ms),
+      manual_override: Boolean(clock.manual_override),
+    },
+    heat: {
+      ...heat,
+      score: safeNumber(heat.score),
+      level: ['high', 'med', 'low'].includes(heat.level) ? heat.level : 'low',
+    },
+    players: Array.isArray(match.players)
+      ? match.players.filter((player) => player && typeof player === 'object')
+      : [],
+    roster_locked: Boolean(match.roster_locked),
+  };
+}
+
 function normalizeSnapshot(raw) {
   if (!raw || typeof raw !== 'object') return demoSnapshot();
+  const lower = raw.lower_third && typeof raw.lower_third === 'object' ? raw.lower_third : null;
   return {
-    updated_at_ms: raw.updated_at_ms ?? Date.now(),
-    program_match_id: raw.program_match_id ?? null,
-    preview_match_id: raw.preview_match_id ?? null,
+    updated_at_ms: safeNumber(raw.updated_at_ms, Date.now()),
+    program_match_id: typeof raw.program_match_id === 'string' ? raw.program_match_id : null,
+    preview_match_id: typeof raw.preview_match_id === 'string' ? raw.preview_match_id : null,
     panic_active: Boolean(raw.panic_active),
     watermark: raw.watermark !== false,
-    lower_third: raw.lower_third ?? null,
-    last_event: raw.last_event ?? null,
-    matches: Array.isArray(raw.matches) ? raw.matches : [],
+    lower_third: lower
+      ? {
+          title: typeof lower.title === 'string' ? lower.title : '',
+          subtitle: typeof lower.subtitle === 'string' ? lower.subtitle : '',
+          accent_color: typeof lower.accent_color === 'string' ? lower.accent_color : '#FF8A3D',
+          visible: Boolean(lower.visible),
+        }
+      : null,
+    last_event: raw.last_event && typeof raw.last_event === 'object' ? raw.last_event : null,
+    matches: Array.isArray(raw.matches) ? raw.matches.map(normalizeMatch).filter(Boolean) : [],
   };
 }
 
@@ -232,7 +298,18 @@ function renderScorebug(snapshot) {
   app.classList.toggle('panic', snapshot.panic_active);
 
   const match = snapshot.matches.find((m) => m.match_id === snapshot.program_match_id) || snapshot.matches[0];
-  if (!match) return;
+  app.classList.toggle('empty', !match);
+  if (!match) {
+    // Never leave the previous match frozen on Program when the snapshot has
+    // no usable matches.
+    const row = $('boostRow');
+    if (row) {
+      row.classList.remove('has-boost');
+      row.innerHTML = '';
+    }
+    setWatermark(snapshot);
+    return;
+  }
 
   const setTeam = (side, prefix) => {
     const team = match[side];
@@ -294,13 +371,17 @@ function renderTicker(snapshot) {
 
   const track = $('tickerTrack');
   if (!track) return;
+  if (!sorted.length) {
+    track.innerHTML = '';
+    return;
+  }
   const items = sorted.map((m) => {
     const level = heatLevel(m);
     const clock = fmtClock(m.clock);
     return `<span class="ticker-item">
       <span class="t-game">${esc(gameLabel(m.game))}</span>
       <span class="t-name">${esc(m.blue.name)}</span>
-      <span class="t-score">${m.blue_score} - ${m.orange_score}</span>
+      <span class="t-score">${esc(m.blue_score)} - ${esc(m.orange_score)}</span>
       <span class="t-name">${esc(m.orange.name)}</span>
       <span class="t-clock">${esc(clock)}</span>
       <span class="heat-pill heat-${level}">${level === 'med' ? 'MED' : level.toUpperCase()}</span>
@@ -320,7 +401,7 @@ function renderIntermission(snapshot) {
     const phase = phaseLabel(m.clock);
     return `<div class="series-row">
       <div class="series-team" style="color:${esc(m.blue.primary_color || '#38BDF8')}">${esc(m.blue.name)}</div>
-      <div class="series-score">${m.blue_score} - ${m.orange_score}</div>
+      <div class="series-score">${esc(m.blue_score)} - ${esc(m.orange_score)}</div>
       <div class="series-team orange" style="color:${esc(m.orange.primary_color || '#FF8A3D')}">${esc(m.orange.name)}</div>
       <div class="series-meta"><span>${esc(seriesText(m))}</span><span>${esc(clock)} · ${esc(phase)}</span></div>
     </div>`;

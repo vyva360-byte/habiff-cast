@@ -21,6 +21,11 @@ pub const DEFAULT_HOST: &str = "127.0.0.1";
 pub const DEFAULT_PORT: u16 = 4455;
 pub const DEFAULT_STANDBY_SCENE: &str = "STANDBY / INTERMISSION";
 pub const DEFAULT_STINGER_TRANSITION: &str = "Habiff Stinger";
+/// Transition used for PANIC cuts and restores. OBS always ships a `Cut`
+/// transition; it switches Program immediately instead of waiting for the
+/// configured 450 ms stinger (real OBS measured the stinger PANIC cut at
+/// ~330 ms versus ~22 ms with `Cut`).
+pub const DEFAULT_PANIC_TRANSITION: &str = "Cut";
 
 /// Configuration for [`ObsController`].
 #[derive(Clone, PartialEq, Eq)]
@@ -36,6 +41,8 @@ pub struct ObsConfig {
     pub global_audio_inputs: Vec<String>,
     pub stinger_transition: String,
     pub stinger_duration_ms: u64,
+    /// Hard-cut transition used by PANIC engage/clear and preview safety cuts.
+    pub panic_transition: String,
     pub reconnect_base_ms: u64,
     pub reconnect_max_ms: u64,
     pub max_reconnect_attempts: u32,
@@ -56,6 +63,7 @@ impl Default for ObsConfig {
             ],
             stinger_transition: DEFAULT_STINGER_TRANSITION.to_string(),
             stinger_duration_ms: 450,
+            panic_transition: DEFAULT_PANIC_TRANSITION.to_string(),
             reconnect_base_ms: 250,
             reconnect_max_ms: 5000,
             max_reconnect_attempts: 5,
@@ -74,6 +82,7 @@ impl std::fmt::Debug for ObsConfig {
             .field("global_audio_inputs", &self.global_audio_inputs)
             .field("stinger_transition", &self.stinger_transition)
             .field("stinger_duration_ms", &self.stinger_duration_ms)
+            .field("panic_transition", &self.panic_transition)
             .field("reconnect_base_ms", &self.reconnect_base_ms)
             .field("reconnect_max_ms", &self.reconnect_max_ms)
             .field("max_reconnect_attempts", &self.max_reconnect_attempts)
@@ -433,6 +442,12 @@ impl<T: ObsTransport> ObsController<T> {
             .set_current_preview_scene(&request.target_scene)
             .await?;
         steps.push(format!("preview_scene:{}", request.target_scene));
+        // OBS Studio Mode can acknowledge SetCurrentPreviewScene before its UI
+        // thread has staged the new preview. Triggering inside that window
+        // cuts Program to the OLD preview scene (reproduced on real OBS 32.2
+        // under load: Program jumped to STANDBY while the Director UI reported
+        // the requested match). Wait for readback confirmation first.
+        self.confirm_preview_scene(&request.target_scene).await?;
 
         // 3. Point the observer media source at the new SRT feed.
         let settings = json!({
@@ -469,6 +484,30 @@ impl<T: ObsTransport> ObsController<T> {
             steps,
             elapsed_ms: started.elapsed().as_millis() as u64,
         })
+    }
+
+    /// Poll `CurrentPreviewScene` until OBS confirms `expected` is staged.
+    /// Bounded to 2 s; fails the take before any Program cut if OBS never
+    /// confirms.
+    async fn confirm_preview_scene(&mut self, expected: &str) -> Result<(), ObsError> {
+        const TIMEOUT: Duration = Duration::from_millis(2000);
+        const POLL: Duration = Duration::from_millis(15);
+        let started = Instant::now();
+        let mut last = self.transport.current_preview_scene().await?;
+        loop {
+            if last.as_deref() == Some(expected) {
+                return Ok(());
+            }
+            if started.elapsed() >= TIMEOUT {
+                return Err(ObsError::PrecheckFailed(format!(
+                    "OBS did not confirm preview scene `{expected}` within {} ms (OBS reports {:?})",
+                    TIMEOUT.as_millis(),
+                    last
+                )));
+            }
+            tokio::time::sleep(POLL).await;
+            last = self.transport.current_preview_scene().await?;
+        }
     }
 
     /// Check that the configured global audio buses exist and are live.
@@ -514,7 +553,11 @@ impl<T: ObsTransport> ObsController<T> {
             }
         };
 
-        // 1. Cut Program directly to the standby scene.
+        // 1. Cut Program directly to the standby scene with the hard-cut
+        //    transition, so PANIC never waits for the 450 ms stinger.
+        self.transport
+            .set_current_transition(&self.config.panic_transition, 0)
+            .await?;
         self.transport
             .set_current_program_scene(&self.config.standby_scene)
             .await?;
@@ -566,6 +609,10 @@ impl<T: ObsTransport> ObsController<T> {
         let started = Instant::now();
         self.ensure_connected().await?;
 
+        // Restore with the same hard cut so panic clear is immediate too.
+        self.transport
+            .set_current_transition(&self.config.panic_transition, 0)
+            .await?;
         self.transport
             .set_current_program_scene(&previous_scene)
             .await?;

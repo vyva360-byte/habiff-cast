@@ -1,0 +1,10 @@
+[PASS] telemetry_flood (1819871 ms) - 4 matches x 1800s; updates=93400329; p50=0.03ms; p99=0.093ms; max=340.799ms; rss=10.3MB (limits: p99<15ms, rss<120MB)
+[PASS] overtime_fsm_torture (7535 ms) - overtime_fsm_torture_mid_ot_disconnect_reconnect_and_ot_goal passed=1 (0:00 tie -> OvertimeCountUp -> 5s disconnect -> reconnect -> OT goal; clock never freezes, Roster Lock names hold)
+[PASS] obs_drop_panic_drill (38654 ms) - mode=live-obs-detected + mock-drill-suite; cast-obs tests passed=20 (auto-reconnect backoff <3s, Panic Standby Program cut <150ms, global audio buses preserved)
+[PASS] cloud_disconnect_resilience (42745 ms) - offline Ed25519 license tests passed=9; cast-server tests passed=10 (manual Preview->Take + touch PIN); local overlays served on :14880 smoke ok (http+ws only (playwright not installed)); cloud sync resync covered by habiff-cast-pro room-hub tests
+[PASS] replay_sidecar_hygiene (8510 ms) - sidecar zero-orphan test=PASS (passed=1); pro_replay=PASS (pro replay tests passed=1; CLI mock planned=5 ready=5 failed=0 (5 rapid event-tagged clips, zero Failed))
+
+OVERALL: READY
+Report (JSON): /workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/reports/chaos-qa/chaos-qa-20261228-121908.json
+Report (MD):   /workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/reports/chaos-qa/chaos-qa-20261228-121908.md
+EXIT=0

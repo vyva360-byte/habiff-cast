@@ -182,7 +182,13 @@ mod tauri_glue {
     }
 
     pub fn run() {
-        let state = AppState::new();
+        let state = match AppState::open_persistent() {
+            Ok(state) => state,
+            Err(error) => {
+                eprintln!("persistent database unavailable ({error}); using in-memory state");
+                AppState::new()
+            }
+        };
         let obs_config = obs_config_from_env();
         println!(
             "OBS_BRIDGE attached {}:{} (stinger `{}`@{}ms, standby scene `{}`)",

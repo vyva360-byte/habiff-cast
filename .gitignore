@@ -28,3 +28,4 @@ playwright-report/
 test-results/
 reports/
 *.log
+!docs/acceptance/evidence/*.log

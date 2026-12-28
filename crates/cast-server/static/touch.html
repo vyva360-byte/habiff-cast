@@ -28,8 +28,9 @@
   #login h1 { margin: 0; font-size: 20px; }
   #login p { margin: 0; color: var(--text-secondary); font-size: 13px; }
   .pin-row { display: flex; gap: 10px; }
-  input[type="password"], input[type="tel"] { flex: 1; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px; font-family: var(--mono); font-size: 24px; letter-spacing: .35em; text-align: center; outline: none; }
+  input[type="password"], input[type="tel"] { flex: 1; min-width: 0; width: 100%; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px; font-family: var(--mono); font-size: 24px; letter-spacing: .35em; text-align: center; outline: none; }
   input:focus { border-color: var(--solar); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--solar-bright); outline-offset: 2px; }
   button { font-family: var(--sans); font-weight: 700; cursor: pointer; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); padding: 14px 16px; font-size: 14px; transition: transform .06s ease, background .15s ease, border-color .15s ease; }
   button:active { transform: scale(.97); }
   .btn-solar { background: var(--solar); color: #150700; border-color: var(--solar); }
@@ -80,7 +81,7 @@
       <button class="pad-btn" data-action="sfx" data-pad-id="horn">SFX HORN<small>GLOBAL BUS</small></button>
     </div>
     <div class="grid">
-      <button class="pad-btn" data-action="sfx" data-pad-id="whoosh">🔊 RedZone Whip<small>GLOBAL BUS</small></button>
+      <button class="pad-btn" data-action="sfx" data-pad-id="redzone-whip">🔊 RedZone Whip<small>GLOBAL BUS</small></button>
       <button class="pad-btn" id="disconnectBtn">Disconnect</button>
     </div>
     <div class="log" id="log"><div>Ready.</div></div>
@@ -132,7 +133,13 @@
       socket.addEventListener('message', (event) => {
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'ack') log(`ACK ${msg.command.type || msg.command.action || ''}`);
+          if (msg.type === 'ack') {
+            const command = msg.command;
+            const label = typeof command === 'string'
+              ? command
+              : (command && typeof command === 'object' ? (command.type || command.action || '') : '');
+            log(`ACK ${label}`);
+          }
           else if (msg.type === 'error') log(`ERROR ${msg.message}`);
           else if (msg.type === 'welcome') log('Pad ready.');
         } catch { /* ignore */ }

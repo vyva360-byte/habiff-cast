@@ -1,0 +1,782 @@
+{
+  "schema_version": 1,
+  "product": "habiff-cast (public open core)",
+  "updated_at": "2026-12-28",
+  "status_vocabulary": [
+    "not_run",
+    "implementation_only",
+    "fixture_verified",
+    "runtime_verified",
+    "installed_acceptance",
+    "blocked",
+    "complete"
+  ],
+  "baseline": {
+    "repository": "https://github.com/vyva360-byte/habiff-cast",
+    "branch": "main",
+    "commit": "a522f01fcda56ebeae86abe15e29a6baf0baadf7",
+    "tree": "773fb3e5a1eba52f82b377260cef22c5cab49241",
+    "backup_tags": {
+      "backup/main-pre-obs-integration-20261227": {
+        "tag_object": "de4d853",
+        "commit": "8c837df5db9232bc1b3e19a1128fc85d437d637e"
+      },
+      "backup/obs-branch-pre-integration-20261227": {
+        "tag_object": "52a9899",
+        "commit": "a77e218d913ac5cb011c6dde15f36f5b98ccf13c"
+      }
+    },
+    "toolchain": {
+      "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+      "cargo": "1.101.0 (6b5fa4792 2026-12-16)",
+      "node": "v24.22.1",
+      "pnpm": "10.28.0",
+      "powershell": "7.4.6",
+      "ffmpeg": "7.0.2-static",
+      "os": "Linux cloud VM (Freebuff), 2 vCPU, 3.9 GB RAM, rootless"
+    },
+    "lockfiles": [
+      "Cargo.lock",
+      "pnpm-lock.yaml",
+      "apps/desktop/src-tauri/Cargo.toml"
+    ]
+  },
+  "candidate": {
+    "branch": "continuation/broadcast-acceptance-20261228",
+    "created_from": "a522f01fcda56ebeae86abe15e29a6baf0baadf7",
+    "head_commit": "see docs/acceptance/CANDIDATE-RECEIPT.md after commit",
+    "main_untouched": true,
+    "pushed_to_main": false,
+    "tag_or_release_created": false
+  },
+  "verification_summary": {
+    "public_verify_all": {
+      "command": "pwsh -NoProfile -File scripts/verify-all.ps1",
+      "result": "VERIFY_ALL_OK",
+      "steps": {
+        "license-check": "PASS",
+        "cargo-test-workspace": "PASS (19.30s)",
+        "pnpm-typecheck": "PASS",
+        "pnpm-build": "PASS",
+        "overlays-validate": "PASS",
+        "overlays-build": "PASS"
+      },
+      "rust_tests": {
+        "passed": 223,
+        "failed": 0,
+        "ignored": 1,
+        "targets_with_tests": 34
+      },
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log"
+      ]
+    },
+    "live_obs_32_2_0": {
+      "obs": "32.2.0",
+      "obs_websocket": "5.7.4",
+      "tests_passed": 3,
+      "tests_failed": 0,
+      "metrics": {
+        "take1_rpc_ms": 57,
+        "take1_stinger_swap_ms": 774,
+        "take2_touch_missing_port_swap_ms": 736,
+        "panic_engage_command_ms": 18,
+        "panic_clear_command_ms": 10,
+        "replay_path": "/tmp/obs-lab/rec/Replay 2026-12-28 13-12-27.mp4",
+        "replay_bytes": 1108333
+      },
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/obs-lab-environment.md"
+      ]
+    },
+    "live_obs_30_0_2": {
+      "obs": "30.0.2",
+      "obs_websocket": "5.3.4",
+      "tests_passed": 3,
+      "tests_failed": 0,
+      "metrics": {
+        "take1_rpc_ms": 60,
+        "take1_stinger_swap_ms": 757,
+        "take2_swap_ms": 812,
+        "panic_engage_command_ms": 36,
+        "panic_clear_command_ms": 37,
+        "replay_path": "/tmp/obs-lab/rec/Replay 2026-12-28 13-25-08.mkv",
+        "replay_bytes": 5510356
+      },
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ]
+    },
+    "live_obs_offline": {
+      "tests_passed": 1,
+      "elapsed_take_ms": 305,
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-offline.log"
+      ]
+    },
+    "browser_e2e": {
+      "kind": "browser_e2e_synthetic_local",
+      "browser": "Playwright Chromium (headless, Linux)",
+      "server": "real target/debug/cast-server binary, port 4893, PIN auth",
+      "checks_passed": 21,
+      "checks_failed": 0,
+      "page_errors": 0,
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json",
+        "docs/acceptance/evidence/browser-e2e-run.log"
+      ],
+      "note": "Synthetic local data. Not OBS browser source, not native Windows, not physical hardware."
+    },
+    "chaos_full": {
+      "command": "scripts/chaos-qa.ps1 -Full",
+      "quick": false,
+      "overall": "READY",
+      "telemetry_flood": {
+        "seconds": 1800,
+        "matches": 4,
+        "updates": 93400329,
+        "p50_ms": 0.03,
+        "p99_ms": 0.093,
+        "max_ms": 340.799,
+        "rss_mb": 10.3
+      },
+      "evidence": [
+        "docs/acceptance/evidence/chaos-full.log",
+        "docs/acceptance/evidence/chaos-qa-20261228-121908.json",
+        "docs/acceptance/evidence/chaos-qa-20261228-121908.md"
+      ]
+    }
+  },
+  "requirements": [
+    {
+      "id": "P0-01",
+      "phase": "P0",
+      "requirement": "Verify remote heads/trees, preserve canonical main, backup tags, private boundary, and historical receipts",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "PROJECT-STATUS.md",
+        "docs/acceptance/evidence/buildkite-build-3.json",
+        "docs/acceptance/evidence/buildkite-build-4.json"
+      ],
+      "next_action": "None. Re-verify main before any owner-approved merge."
+    },
+    {
+      "id": "P0-02",
+      "phase": "P0",
+      "requirement": "Create clean continuation branch per repository from canonical main",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "branch continuation/broadcast-acceptance-20261228 in habiff-cast and habiff-cast-pro"
+      ],
+      "next_action": "None."
+    },
+    {
+      "id": "P0-03",
+      "phase": "P0",
+      "requirement": "Durable PROJECT-STATUS.md, machine-readable ledger, evidence copies, checksum manifests",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "PROJECT-STATUS.md",
+        "docs/acceptance/ledger.json",
+        "docs/acceptance/evidence/SHA256SUMS.txt",
+        "docs/acceptance/CANDIDATE-RECEIPT.md"
+      ],
+      "next_action": "Update receipt after Buildkite run on pushed branch."
+    },
+    {
+      "id": "P1-01",
+      "phase": "P1",
+      "requirement": "Director UI core controls: preview/take, panic, goal, overtime, replay shortcuts; state refresh after failed OBS call; OBS badge states (simulated, bridge, live, error)",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json (checks director_ui_browser_mode_shortcuts_and_badge, director_ui_tauri_bridge_badge_states)",
+        "apps/desktop/src/App.tsx",
+        "apps/desktop/src/store.ts"
+      ],
+      "checks": [
+        "Enter TAKE, P PANIC, R replay in real Chromium against built bundle",
+        "Tauri IPC mock: OBS BRIDGE -> OBS LIVE -> OBS ERROR with surfaced error text"
+      ],
+      "next_action": "Repeat inside native Tauri shell on an authorized Windows runner.",
+      "notes": "Browser-mode Tauri IPC mock is synthetic; it is not native Tauri runtime verification."
+    },
+    {
+      "id": "P1-02",
+      "phase": "P1",
+      "requirement": "Native Tauri v2 desktop shell runtime (Windows), tray, keyboard, audio, persistence, packaging",
+      "status": "blocked",
+      "owner": "owner/NuLL",
+      "evidence": [
+        "docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md",
+        "scripts/native-windows-acceptance.ps1"
+      ],
+      "next_action": "Provide an authorized native Windows runner or disposable interactive Windows VM; run the acceptance kit on the candidate artifact.",
+      "notes": "Hosted Windows refused HTTP 422 on current Buildkite plan. Windows MSVC cross-compile proves compile/link only."
+    },
+    {
+      "id": "P1-03",
+      "phase": "P1",
+      "requirement": "OBS WebSocket v5 bridge with OBS >= 28 compatibility, readback confirmation, bounded reconnect/timeouts, offline fail-closed",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log",
+        "docs/acceptance/evidence/live-obs-offline.log",
+        "crates/cast-obs/src/transport.rs",
+        "crates/cast-obs/src/lib.rs"
+      ],
+      "checks": [
+        "Real OBS 30.0.2 + obs-websocket 5.3.4: 3/3 live tests passed",
+        "Real OBS 32.2.0 + obs-websocket 5.7.4: 3/3 live tests passed",
+        "OBS stopped: LIVE_OBS_OFFLINE_OK elapsed_take_ms=305"
+      ],
+      "next_action": "None for Linux lab. Repeat on Windows OBS with the acceptance kit.",
+      "notes": "Lab OBS ran on Xvfb with synthetic scenes/media; no live channel."
+    },
+    {
+      "id": "P1-04",
+      "phase": "P1",
+      "requirement": "PREVIEW/TAKE with configured 450 ms stinger, observer SRT mapping including missing port, Program/Preview readback",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log",
+        "crates/cast-obs/src/controller.rs"
+      ],
+      "checks": [
+        "take1 stinger swap 774 ms (OBS 32) / 757 ms (OBS 30)",
+        "take2 touch missing port mapped to :8890: swap 736 ms (OBS 32) / 812 ms (OBS 30)",
+        "LIVE_OBS_OK program=m3 preview=m2 scene=Director - Match 3 on both versions"
+      ],
+      "next_action": "None for Linux lab.",
+      "notes": "Swap time includes the 450 ms stinger transition plus OBS RPC work; measured total is above 450 ms."
+    },
+    {
+      "id": "P1-05",
+      "phase": "P1",
+      "requirement": "PANIC engage/clear with allowed host/soundboard audio preserved, fail closed without confirmation, restore only after readback",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log",
+        "crates/cast-obs/src/lib.rs"
+      ],
+      "checks": [
+        "OBS 32: engage command 18 ms, Observed Program change 3 ms (budget 150 ms); clear 10 ms",
+        "OBS 30: engage 36 ms, clear 37 ms",
+        "Missing scene: LIVE_OBS_FAIL_CLOSED_OK",
+        "Audio bus preservation covered by cast-obs unit/integration tests"
+      ],
+      "next_action": "Physical audio verification on production PC (manual script)."
+    },
+    {
+      "id": "P1-06",
+      "phase": "P1",
+      "requirement": "Replay buffer tag/save with active-buffer check, correct format handling, no stale replay overwrite",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log",
+        "crates/cast-obs/src/transport.rs"
+      ],
+      "checks": [
+        "OBS 32 mp4 saved: 1,108,333 bytes",
+        "OBS 30 mkv saved: 5,510,356 bytes"
+      ],
+      "next_action": "Native Windows replay-buffer acceptance with real OBS install."
+    },
+    {
+      "id": "P1-07",
+      "phase": "P1",
+      "requirement": "Partial OBS failure handling: disconnect, mid-operation crash, timeout, dropped response, lost confirmation, missed/duplicate events, retry/reconnect, stale snapshots, uncertain/degraded state",
+      "status": "fixture_verified",
+      "owner": "principal",
+      "evidence": [
+        "crates/cast-obs/src/lib.rs",
+        "crates/cast-obs/src/testing.rs",
+        "apps/desktop/src-tauri/tests/obs_bridge_tests.rs",
+        "docs/acceptance/evidence/live-obs-offline.log",
+        "docs/acceptance/evidence/live-obs-32.2.0.log (LIVE_OBS_FAIL_CLOSED_OK)"
+      ],
+      "next_action": "Add a live mid-operation OBS kill/cable-pull run on real OBS and on the Windows runner.",
+      "notes": "Mock transport tests cover timeouts, dropped confirmations, duplicate/missed events, reconnect backoff, and fail-closed state. Offline and missing-scene fail-closed were run live. A live mid-operation kill was not executed."
+    },
+    {
+      "id": "P1-08",
+      "phase": "P1",
+      "requirement": "Telemetry adapters: Rocket League SOS, CS2 GSI, LoL live poller, manual + webhook fixtures",
+      "status": "fixture_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log",
+        "crates/cast-adapters/src/"
+      ],
+      "next_action": "Optional real game-client smoke test on production PC; not available in cloud VM.",
+      "notes": "Adapter tests run with synthetic fixtures and simulated WebSocket/HTTP servers; no real game client or live match feed."
+    },
+    {
+      "id": "P1-09",
+      "phase": "P1",
+      "requirement": "Local webhook HTTP receiver and manual adapter validation",
+      "status": "fixture_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log",
+        "crates/cast-adapters/src/"
+      ],
+      "next_action": "None.",
+      "notes": "Loopback HTTP tests with synthetic payloads; no external network."
+    },
+    {
+      "id": "P1-10",
+      "phase": "P1",
+      "requirement": "Threaded soundboard/audio engine, global buses, audio cue on TAKE/PANIC, local SFX pads",
+      "status": "fixture_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log",
+        "crates/cast-audio/src/",
+        "apps/desktop/src-tauri/tests/obs_bridge_tests.rs"
+      ],
+      "next_action": "Run physical audio acceptance on the production PC with real audio output; verify whether SFX WAV assets exist for release.",
+      "notes": "Linux CI uses the simulated audio backend. No audio device in the cloud VM; real audible playback is unverified. No sfx WAV files are shipped in this repository."
+    },
+    {
+      "id": "P1-11",
+      "phase": "P1",
+      "requirement": "Physical Stream Deck HID, MIDI controller, Bitfocus Companion bridge, LAN/Tailscale touch, VDO.Ninja",
+      "status": "blocked",
+      "owner": "owner",
+      "evidence": [
+        "docs/acceptance/MANUAL-DEVICE-ACCEPTANCE.md"
+      ],
+      "next_action": "Execute the manual device acceptance script on the production PC with physical devices.",
+      "notes": "Protocol/mapping logic is covered by unit tests with mocks; no physical hardware in the cloud VM."
+    },
+    {
+      "id": "P1-12",
+      "phase": "P1",
+      "requirement": "Overlay correctness in a real browser: all 4 overlays, score/ticker updates, escaping, reconnection, idempotent updates, state recovery, validation, malformed messages, network failure, touch-to-Program, visual responsiveness, accessible focus, keyboard controls, OBS badge states",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json",
+        "docs/acceptance/evidence/browser-e2e-run.log",
+        "scripts/e2e-browser-acceptance.mjs"
+      ],
+      "checks": [
+        "21/21 Playwright checks PASS, 0 page errors",
+        "Real cast-server binary with PIN auth and touch WebSocket",
+        "Server stop/restart: overlays keep last state during outage, reconnect and adopt fresh snapshot",
+        "Mobile 390x844 touch layout, 1024x768 Director layout: no horizontal overflow",
+        "Keyboard focus ring: 2 px outline on touch and Director controls"
+      ],
+      "next_action": "Verify as OBS browser sources inside native OBS on the Windows runner.",
+      "notes": "Chromium used Linux fonts from a local fontconfig file in the VM; visual pixel review of every screen was not done."
+    },
+    {
+      "id": "P1-13",
+      "phase": "P1",
+      "requirement": "Chaos/performance: 30-minute telemetry flood, latency percentiles, memory, overtime FSM torture, disconnect resilience, replay/sidecar hygiene",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/chaos-full.log",
+        "docs/acceptance/evidence/chaos-qa-20261228-121908.json",
+        "docs/acceptance/evidence/chaos-qa-20261228-121908.md"
+      ],
+      "checks": [
+        "quick=false, 30-minute flood: 93,400,329 updates over 1800 s, p50 0.03 ms, p99 0.093 ms, max 340.799 ms, RSS 10.3 MB (limits p99 < 15 ms, RSS < 120 MB)",
+        "OVERALL: READY"
+      ],
+      "next_action": "Repeat chaos run on native Windows runtime with real OBS.",
+      "notes": "The OBS drill gate combined live OBS port detection with mock tests; a sustained 30-minute live-OBS soak was not run."
+    },
+    {
+      "id": "P2-01",
+      "phase": "P2",
+      "requirement": "Core-to-Pro contract preserved; public core builds and runs without Pro; no Pro assets or secrets in public repository",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log",
+        "PROJECT-STATUS.md",
+        "habiff-cast-pro/PROJECT-STATUS.md"
+      ],
+      "checks": [
+        "Public verify-all passes without private repository checkout",
+        "Public tree contains no Pro package or secret files; license check PASS"
+      ],
+      "next_action": "None."
+    },
+    {
+      "id": "P2-02",
+      "phase": "P2",
+      "requirement": "Pro room-hub, licensing/billing, Theme Studio, clip pipeline, pro plugin, .hcast import/export verified",
+      "status": "fixture_verified",
+      "owner": "principal",
+      "evidence": [
+        "habiff-cast-pro/PROJECT-STATUS.md",
+        "habiff-cast-pro/docs/acceptance/ledger.json",
+        "habiff-cast-pro/docs/acceptance/evidence/pro-verify-continuation.log"
+      ],
+      "next_action": "See Pro ledger rows: real FFmpeg tests are runtime_verified; Cloudflare/Stripe live bindings are deliberately not run.",
+      "notes": "Pro plugin clip pipeline uses real FFmpeg 7.0.2 on Linux (30 tests). Worker/D1/R2/DO behavior tested with local workerd/miniflare equivalents and synthetic data."
+    },
+    {
+      "id": "P3-01",
+      "phase": "P3",
+      "requirement": "Verify Buildkite pipeline config, repository, queue, and historical builds #3/#4 on reported heads",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/buildkite-build-3.json",
+        "docs/acceptance/evidence/buildkite-build-4.json",
+        ".buildkite/pipeline.yml"
+      ],
+      "checks": [
+        "Pipeline habiff-cast id 01a2b7fe-5327-4f7f-b6c9-8e3bac1e4d1e, queue linux-small",
+        "Build #4 passed on a522f01: upload + Linux verify + Windows MSVC cross-compile",
+        "No duplicate pipeline created; webhook settings preserved"
+      ],
+      "next_action": "Record continuation-branch build in CANDIDATE-RECEIPT.md.",
+      "notes": "These receipts are historical for main, not current-branch proof."
+    },
+    {
+      "id": "P3-02",
+      "phase": "P3",
+      "requirement": "Run Buildkite on the continuation branch and record job IDs, terminal states, head/tree, logs",
+      "status": "not_run",
+      "owner": "principal",
+      "evidence": [],
+      "next_action": "Push continuation branch, wait for webhook build, fetch build JSON/logs to docs/acceptance/evidence/.",
+      "notes": "Pending at time of ledger write; updated in CANDIDATE-RECEIPT.md."
+    },
+    {
+      "id": "P3-03",
+      "phase": "P3",
+      "requirement": "Hosted Linux quality gates: workspace tests, typecheck, build, license check, overlay validation, browser smoke",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log",
+        "docs/acceptance/evidence/browser-e2e.json"
+      ],
+      "next_action": "Confirm the same gates in the pushed Buildkite build.",
+      "notes": "Local Linux run passed 223 tests. Playwright browser E2E runs locally with a downloaded Chromium; check whether Buildkite Linux step installs Playwright (if not, browser E2E remains local evidence)."
+    },
+    {
+      "id": "P3-04",
+      "phase": "P3",
+      "requirement": "Windows MSVC cross-compile/link check of Tauri shell",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/buildkite-build-4.json (job 01a2bc55-54e5-421a-971f-69436ce47eed passed)"
+      ],
+      "next_action": "None.",
+      "notes": "Compile/link proof only. Not Windows runtime proof."
+    },
+    {
+      "id": "P3-05",
+      "phase": "P3",
+      "requirement": "Native Windows runner/VM: Tauri runtime, OBS/audio integration, NSIS/MSI packaging, install, upgrade, rollback, uninstall, 30-minute soak",
+      "status": "blocked",
+      "owner": "owner/NuLL",
+      "evidence": [
+        "docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md",
+        "scripts/native-windows-acceptance.ps1"
+      ],
+      "next_action": "Supply an authorized native Windows runner or interactive VM; do not retry refused hosted Windows (422) or change plan.",
+      "notes": "No Windows queue/agent exists. AWS BuildBox was not supplied, reachable, or authorized. Kit and runner recipe are ready."
+    },
+    {
+      "id": "P3-06",
+      "phase": "P3",
+      "requirement": "Pro CI route without duplicate pipelines or billing-locked GHA reruns",
+      "status": "blocked",
+      "owner": "owner",
+      "evidence": [
+        "habiff-cast-pro/PROJECT-STATUS.md"
+      ],
+      "next_action": "Provide an authorized Buildkite pipeline or private runner route for habiff-cast-pro; do not rerun GitHub Actions under billing lock.",
+      "notes": "Pro GHA runs are billing-locked startup_failure (8 runs, not rerun). No Pro Buildkite pipeline exists; none was created."
+    },
+    {
+      "id": "P4-01",
+      "phase": "P4",
+      "requirement": "Defect-driven regression loop: reproduce each defect, minimal fix, regression on successor, nearby tests, preserve failure/success evidence",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "PROJECT-STATUS.md section 4",
+        "docs/acceptance/ledger.json defects",
+        "docs/acceptance/evidence/browser-e2e.json",
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ],
+      "next_action": "Resolve any auditor findings using the same loop."
+    },
+    {
+      "id": "P4-02",
+      "phase": "P4",
+      "requirement": "Performance budgets measured against baseline; no threshold changes to hide failures",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/chaos-full.log",
+        "docs/acceptance/evidence/live-obs-32.2.0.log"
+      ],
+      "next_action": "Measure Windows native baseline in acceptance kit.",
+      "notes": "Telemetry p99 0.093 ms vs 15 ms limit; RSS 10.3 MB vs 120 MB limit; PANIC engage 18 ms vs 150 ms budget (OBS 32)."
+    },
+    {
+      "id": "P5-01",
+      "phase": "P5",
+      "requirement": "Documentation matches reality: README, OBS compatibility notes, live test instructions, setup/recovery status",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "README.md",
+        "PROJECT-STATUS.md",
+        "docs/acceptance/evidence/obs-lab-environment.md"
+      ],
+      "next_action": "None.",
+      "notes": "Live marketing website, DNS, and published release were not changed."
+    },
+    {
+      "id": "P5-02",
+      "phase": "P5",
+      "requirement": "License/dependency review and open-source boundary checks",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/cast-verify-continuation.log (license-check PASS)"
+      ],
+      "next_action": "None."
+    },
+    {
+      "id": "P5-03",
+      "phase": "P5",
+      "requirement": "Platform artifacts (NSIS/MSI), SHA256 manifests, SBOM, install/launch/first-run/update/rollback/uninstall on the exact artifact",
+      "status": "blocked",
+      "owner": "owner/NuLL",
+      "evidence": [
+        "docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md"
+      ],
+      "next_action": "Run packaging and install acceptance on the authorized Windows runner; signing credentials are not available.",
+      "notes": "No signed or unsigned installer is claimed to exist for this candidate. No unsupported OS package is advertised."
+    },
+    {
+      "id": "P5-04",
+      "phase": "P5",
+      "requirement": "Independent final auditor review of integrated candidate; resolve release-blocking findings",
+      "status": "not_run",
+      "owner": "auditor",
+      "evidence": [],
+      "next_action": "Run the independent auditor after commit/push; record findings and resolutions in CANDIDATE-RECEIPT.md.",
+      "notes": "Pending at time of ledger write."
+    }
+  ],
+  "defects": [
+    {
+      "id": "D-001",
+      "title": "PANIC could use stinger preview path and leave Program ambiguous on failure",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "Direct Cut transition to standby scene; fail closed without confirmation",
+      "evidence": [
+        "crates/cast-obs/src/controller.rs",
+        "crates/cast-obs/src/lib.rs",
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ]
+    },
+    {
+      "id": "D-002",
+      "title": "Replay buffer inactive not detected; OBS 32 async save/stop and hybrid_mp4 format",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "Replay buffer status check/start and async save handling; RecFormat2=hybrid_mp4 documented for OBS 32",
+      "evidence": [
+        "crates/cast-obs/src/transport.rs",
+        "docs/acceptance/evidence/live-obs-32.2.0.log",
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ]
+    },
+    {
+      "id": "D-003",
+      "title": "OBS 32 preview staging race cut Program to old preview on TAKE",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "confirm_preview_scene polls CurrentPreviewScene (15 ms interval, 2 s bound) before trigger",
+      "evidence": [
+        "crates/cast-obs/src/controller.rs",
+        "crates/cast-obs/src/lib.rs (take_waits_for_obs_preview_confirmation_before_trigger)",
+        "docs/acceptance/evidence/live-obs-32.2.0.log"
+      ]
+    },
+    {
+      "id": "D-004",
+      "title": "OBS 28-30.x typed responses omit sceneUuid/inputUuid/transitionUuid",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "Raw WebSocket v5 fallback for affected read requests",
+      "evidence": [
+        "crates/cast-obs/src/transport.rs (raw_obs_request)",
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ]
+    },
+    {
+      "id": "D-005",
+      "title": "obws strict version gate refused documented OBS >= 28 support",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "DangerousConnectConfig skips library version gate; RPC version check retained",
+      "evidence": [
+        "crates/cast-obs/src/transport.rs",
+        "docs/acceptance/evidence/live-obs-30.0.2.log"
+      ]
+    },
+    {
+      "id": "D-006",
+      "title": "Overlay ticker/intermission inserted scores unescaped into innerHTML",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "Snapshot normalization coerces scores to finite numbers; all dynamic text escaped",
+      "evidence": [
+        "apps/overlays/assets/overlay.js",
+        "docs/acceptance/evidence/browser-e2e.json (overlay_escaping_no_injection)"
+      ]
+    },
+    {
+      "id": "D-007",
+      "title": "Stale scorebug remained on Program when snapshot had zero matches",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "Empty snapshot clears boost row, hides scorebug via empty class, clears ticker",
+      "evidence": [
+        "apps/overlays/assets/overlay.js",
+        "apps/overlays/assets/overlay.css",
+        "docs/acceptance/evidence/browser-e2e.json (empty_matches_and_missing_team_fields)"
+      ]
+    },
+    {
+      "id": "D-008",
+      "title": "Overlay renderers crashed on malformed match/team/clock objects",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "normalizeSnapshot validates and defaults teams, clock, heat, players, lower_third; invalid entries dropped; logo URL scheme restricted",
+      "evidence": [
+        "apps/overlays/assets/overlay.js",
+        "docs/acceptance/evidence/browser-e2e.json (malformed_snapshot_rejected_safely, no_uncaught_page_errors)"
+      ]
+    },
+    {
+      "id": "D-009",
+      "title": "Touch page horizontal overflow 102 px at 390 px viewport",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": "PIN input min-width 0 / width 100%",
+      "evidence": [
+        "crates/cast-server/static/touch.html",
+        "docs/acceptance/evidence/browser-e2e.json (touch_ui_pin_login_focus_and_mobile_layout)"
+      ]
+    },
+    {
+      "id": "D-010",
+      "title": "Missing visible keyboard focus states on touch page and Director UI",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "runtime_verified",
+      "fix": ":focus-visible 2 px outline on touch buttons/inputs and Director controls",
+      "evidence": [
+        "crates/cast-server/static/touch.html",
+        "apps/desktop/src/styles.css",
+        "docs/acceptance/evidence/browser-e2e.json"
+      ]
+    },
+    {
+      "id": "D-011",
+      "title": "Tauri command layer missing audio cue/persistent DB contract; touch pad id and MIDI map drift",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "fixture_verified",
+      "fix": "commands.rs/lib.rs fixes, touch pad data-pad-id, Doctor MIDI map aligned",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands.rs",
+        "apps/desktop/src-tauri/tests/obs_bridge_tests.rs",
+        "crates/cast-server/static/touch.html",
+        "apps/desktop/src/views/DoctorHardware.tsx",
+        "docs/acceptance/evidence/cast-verify-continuation.log"
+      ],
+      "notes": "Native Tauri runtime and audible cue are verified on Windows only; tests here use fixture/simulated audio."
+    },
+    {
+      "id": "D-012",
+      "title": "Pro replay deck queued duplicate events and lacked bounded retry/typed error state",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "fixture_verified",
+      "fix": "Idempotent event_id check, retry_failed, ReplayStatus::as_str, ClipNotFound/InvalidState errors",
+      "evidence": [
+        "habiff-cast-pro/packages/pro-plugin/src/deck.rs",
+        "habiff-cast-pro/docs/acceptance/evidence/pro-verify-continuation.log"
+      ],
+      "notes": "Tracked here for cross-repo traceability; full detail in Pro ledger."
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B-01",
+      "gate": "Native Windows runtime, packaging, install/upgrade/rollback/uninstall, 30-minute soak",
+      "status": "blocked",
+      "evidence": "Hosted Windows refused HTTP 422 on current Buildkite plan; no windows queue/agent; no AWS BuildBox credentials supplied.",
+      "smallest_action": "Provide an authorized native Windows runner or disposable interactive Windows VM and run docs/acceptance/NATIVE-WINDOWS-ACCEPTANCE.md on the candidate."
+    },
+    {
+      "id": "B-02",
+      "gate": "Physical devices (Stream Deck HID, MIDI, real audio, Companion, LAN/Tailscale touch, VDO.Ninja)",
+      "status": "blocked",
+      "evidence": "No physical hardware or audio device in cloud VM.",
+      "smallest_action": "Run docs/acceptance/MANUAL-DEVICE-ACCEPTANCE.md on the production PC."
+    },
+    {
+      "id": "B-03",
+      "gate": "Signed release installers and release artifacts",
+      "status": "blocked",
+      "evidence": "No signing credentials; no packaging host for NSIS/MSI.",
+      "smallest_action": "Provide signing credentials and the Windows packaging runner after owner approval; otherwise keep release marked unsigned/blocked."
+    },
+    {
+      "id": "B-04",
+      "gate": "Live Cloudflare/Stripe provider verification and Pro CI",
+      "status": "blocked",
+      "evidence": "No production bindings/secrets used; Pro GHA billing-locked; no Pro Buildkite pipeline exists and none was created.",
+      "smallest_action": "Owner supplies an authorized isolated test deployment/pipeline and test credentials if live provider checks are required."
+    }
+  ],
+  "audit": {
+    "status": "not_run",
+    "note": "Independent auditor review pending after candidate commit/push; see docs/acceptance/CANDIDATE-RECEIPT.md."
+  },
+  "artifact_checksums": "docs/acceptance/evidence/SHA256SUMS.txt"
+}

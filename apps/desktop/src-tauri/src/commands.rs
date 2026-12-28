@@ -13,7 +13,7 @@
 //! - License checks are offline-first Ed25519 verification (HC1 tokens).
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cast_audio::{SoundboardEngine, SoundboardPad, ThreadedAudioBackend};
@@ -51,6 +51,9 @@ pub const OVERLAY_ROUTES: [&str; 4] = [
 
 pub const MAX_EVENTS_IN_SNAPSHOT: usize = 60;
 pub const DEFAULT_REPLAY_SECONDS: f64 = 15.0;
+
+/// Soundboard pad fired by the TAKE macro's RedZone whip audio cue.
+pub const TAKE_AUDIO_PAD_ID: &str = "sfx-redzone-whip";
 
 /// Command errors (serialized to strings for Tauri).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -322,9 +325,33 @@ impl Default for AppState {
 }
 
 impl AppState {
-    /// Production state: default Doctor config, in-memory demo seeded DB.
+    /// Production state in memory: default Doctor config, demo seeded DB.
+    /// Used by tests and as a fallback when no persistent data directory is
+    /// available.
     pub fn new() -> Self {
         Self::new_with(None, None).expect("failed to initialise Habiff Cast state")
+    }
+
+    /// Persistent production state: opens the SQLite database under the user
+    /// data directory so teams, roster locks, replay clips, soundboard pads and
+    /// event history survive app restarts. Falls back to in-memory only when no
+    /// data directory can be resolved.
+    pub fn open_persistent() -> Result<Self, DesktopError> {
+        let Some(path) = default_db_path() else {
+            return Self::new_with(None, None);
+        };
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| {
+                DesktopError::Invalid(format!(
+                    "cannot create app data directory {}: {error}",
+                    parent.display()
+                ))
+            })?;
+        }
+        let path = path.to_str().ok_or_else(|| {
+            DesktopError::Invalid("app data path is not valid UTF-8".to_string())
+        })?;
+        Self::new_with(Some(path), None)
     }
 
     /// Testable constructor: optional SQLite file path and Doctor config.
@@ -392,6 +419,42 @@ impl AppState {
     pub fn hub(&self) -> Arc<OverlayHub> {
         self.inner.lock().hub.clone()
     }
+}
+
+/// User data directory for persistent Director state. `HABIFF_CAST_DATA_DIR`
+/// overrides the platform default (handy for portable installs and tests).
+pub fn default_app_data_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("HABIFF_CAST_DATA_DIR") {
+        let dir = PathBuf::from(dir);
+        if !dir.as_os_str().is_empty() {
+            return Some(dir);
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("Habiff Cast"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::env::var_os("HOME").map(|dir| {
+            PathBuf::from(dir).join("Library/Application Support/Habiff Cast")
+        })
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Some(dir) = std::env::var_os("XDG_DATA_HOME") {
+            let dir = PathBuf::from(dir);
+            if !dir.as_os_str().is_empty() {
+                return Some(dir.join("habiff-cast"));
+            }
+        }
+        std::env::var_os("HOME").map(|dir| PathBuf::from(dir).join(".local/share/habiff-cast"))
+    }
+}
+
+/// SQLite file used by [`AppState::open_persistent`].
+pub fn default_db_path() -> Option<PathBuf> {
+    default_app_data_dir().map(|dir| dir.join("habiff-cast.db"))
 }
 
 fn default_pads() -> Vec<SoundboardPad> {
@@ -700,6 +763,10 @@ pub fn apply_touch(state: &AppState, command: TouchCommand) -> Result<UiSnapshot
         TouchCommand::Sfx { pad_id } => {
             let mapped = if pad_id == "horn" {
                 "sfx-goal-horn".to_string()
+            } else if pad_id == "whoosh" || pad_id == "redzone-whip" {
+                // Older touch pages sent the short pad id `whoosh`; both map
+                // to the seeded RedZone Whip pad.
+                TAKE_AUDIO_PAD_ID.to_string()
             } else if pad_id.starts_with("sfx-") {
                 pad_id
             } else {
@@ -907,6 +974,31 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
         let m = core.program_ref()?;
         (m.blue.name.clone(), m.orange.name.clone())
     };
+    // 6. Audio cue: when the OBS macro confirmed the take and requested a cue,
+    //    fire the RedZone Whip pad on the global soundboard bus. A failure
+    //    (for example a missing sound file on a fresh rig) is recorded on the
+    //    event but never rolls back a take OBS already applied.
+    let audio_cue = match &obs_receipt {
+        Some(receipt) if receipt.steps.iter().any(|step| step.starts_with("audio_cue:")) => {
+            match core.soundboard.trigger(TAKE_AUDIO_PAD_ID) {
+                Ok(play) => json!({
+                    "pad_id": play.pad_id,
+                    "label": play.label,
+                    "played": true,
+                    "effective_gain": play.effective_gain,
+                    "device": play.device,
+                    "sequence": play.sequence
+                }),
+                Err(error) => json!({
+                    "pad_id": TAKE_AUDIO_PAD_ID,
+                    "played": false,
+                    "error": error.to_string()
+                }),
+            }
+        }
+        Some(_) => json!({ "played": false, "reason": "macro_has_no_audio_cue" }),
+        None => json!({ "played": false, "reason": "obs_bridge_not_attached" }),
+    };
     let (description, obs_payload) = match &obs_receipt {
         Some(receipt) => (
             format!(
@@ -918,14 +1010,15 @@ pub fn take_stinger(state: &AppState) -> Result<UiSnapshot, DesktopError> {
                 "overlay_match_id": receipt.overlay_match_id,
                 "stinger_fired": receipt.stinger_fired,
                 "steps": receipt.steps,
-                "elapsed_ms": receipt.elapsed_ms
+                "elapsed_ms": receipt.elapsed_ms,
+                "audio_cue": audio_cue
             }),
         ),
         None => (
             format!(
                 "ATOMIC TAKE → Program cut to {blue} vs {orange} · Overlay WS swapped (simulated: OBS bridge not attached)"
             ),
-            json!({ "applied": false, "reason": "obs_bridge_not_attached" }),
+            json!({ "applied": false, "reason": "obs_bridge_not_attached", "audio_cue": audio_cue }),
         ),
     };
     if let Some(receipt) = &obs_receipt {

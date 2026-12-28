@@ -309,11 +309,19 @@ fn panic_drives_intermission_cut_and_clear_restores_obs() {
         assert!(!m.is_muted("Soundboard Bus"));
     });
 
-    // TAKE is blocked while panic is active and must not touch OBS.
+    // TAKE is blocked while panic is active and must not touch OBS. PANIC
+    // itself switched to the hard-cut transition, so the stinger must not be
+    // selected and no transport calls may be sent.
+    let calls_before_take = mock.inspect(|m| m.calls.len());
     assert_eq!(take_stinger(&state), Err(DesktopError::PanicActive));
     mock.inspect(|m| {
         assert_eq!(m.program_scene, "STANDBY / INTERMISSION");
-        assert!(m.stinger_transition.is_none());
+        assert_eq!(
+            m.stinger_transition,
+            Some(("Cut".to_string(), 0)),
+            "blocked TAKE must not switch OBS to the stinger"
+        );
+        assert_eq!(m.calls.len(), calls_before_take, "blocked TAKE must not send OBS calls");
     });
 
     let snap = panic_standby(&state).unwrap();
