@@ -8,7 +8,7 @@
 [PASS] touch_preview_take_updates_program_and_overlays — program=m3 scorebug=KINETIC vs FROSTBITE takeOutline=none
 [PASS] touch_lower_third_next_and_hide — HABIFF CAST -> UP NEXT
 [PASS] touch_panic_engage_and_clear — engaged -> hidden overlays -> cleared -> restored
-[PASS] touch_replay_and_sfx_ack — ACK ReplayTag + event=replay_tagged; ACK Sfx (standalone server has no audio bus)
+[PASS] touch_replay_and_sfx_ack — ACK replay_tag + event=replay_tagged; ACK sfx (standalone server has no audio bus)
 [PASS] malformed_snapshot_rejected_safely — {"afterNullIsObject":true,"afterBadMatches":0,"afterBadProgram":null,"afterBadLower":null}
 [PASS] overlay_escaping_no_injection — names/scores/lower-third rendered as inert text; no script/img injected
 [PASS] empty_matches_and_missing_team_fields — cleared scorebug; partial defaults BLUE TEAM/ORANGE TEAM

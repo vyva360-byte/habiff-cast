@@ -241,6 +241,7 @@ real local server and the built desktop bundle with Playwright Chromium:
 ```bash
 cargo build -p cast-server
 pnpm -r build
+node scripts/generate-ui-fixture.mjs   # refresh scripts/fixtures/ui-snapshot.json from LocalEngine
 HABIFF_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs \
   node scripts/e2e-browser-acceptance.mjs --out reports/acceptance/browser-e2e.json
 ```

@@ -1,0 +1,1543 @@
+~~~ Running agent environment hook]7501;state=working:id=hook/agent/environment:app=buildkite-agent:msg=UnVubmluZyBhZ2VudCBlbnZpcm9ubWVudCBob29r\
+$ /buildkite/agent/hooks/environment
+~~~ Running agent pre-checkout hook]7501;state=done:id=hook/agent/environment:app=buildkite-agent\]7501;state=working:id=checkout:app=buildkite-agent:msg=Q2hlY2tpbmcgb3V0IHRoZSByZXBvc2l0b3J5\]7501;state=working:id=hook/agent/pre-checkout:app=buildkite-agent:msg=UnVubmluZyBhZ2VudCBwcmUtY2hlY2tvdXQgaG9vaw==\
+$ /buildkite/agent/hooks/pre-checkout
+~~~ Preparing working directory]7501;state=done:id=hook/agent/pre-checkout:app=buildkite-agent\
+# Creating "/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast"
+$ cd /buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast
+$ git clone -v -- https://github.com/vyva360-byte/habiff-cast.git .
+Cloning into '.'...
+POST git-upload-pack (175 bytes)
+POST git-upload-pack (602 bytes)
+remote: Enumerating objects: 552, done.
+remote: Counting objects:   0% (1/552)
+remote: Counting objects:   1% (6/552)
+remote: Counting objects:   2% (12/552)
+remote: Counting objects:   3% (17/552)
+remote: Counting objects:   4% (23/552)
+remote: Counting objects:   5% (28/552)
+remote: Counting objects:   6% (34/552)
+remote: Counting objects:   7% (39/552)
+remote: Counting objects:   8% (45/552)
+remote: Counting objects:   9% (50/552)
+remote: Counting objects:  10% (56/552)
+remote: Counting objects:  11% (61/552)
+remote: Counting objects:  12% (67/552)
+remote: Counting objects:  13% (72/552)
+remote: Counting objects:  14% (78/552)
+remote: Counting objects:  15% (83/552)
+remote: Counting objects:  16% (89/552)
+remote: Counting objects:  17% (94/552)
+remote: Counting objects:  18% (100/552)
+remote: Counting objects:  19% (105/552)
+remote: Counting objects:  20% (111/552)
+remote: Counting objects:  21% (116/552)
+remote: Counting objects:  22% (122/552)
+remote: Counting objects:  23% (127/552)
+remote: Counting objects:  24% (133/552)
+remote: Counting objects:  25% (138/552)
+remote: Counting objects:  26% (144/552)
+remote: Counting objects:  27% (150/552)
+remote: Counting objects:  28% (155/552)
+remote: Counting objects:  29% (161/552)
+remote: Counting objects:  30% (166/552)
+remote: Counting objects:  31% (172/552)
+remote: Counting objects:  32% (177/552)
+remote: Counting objects:  33% (183/552)
+remote: Counting objects:  34% (188/552)
+remote: Counting objects:  35% (194/552)
+remote: Counting objects:  36% (199/552)
+remote: Counting objects:  37% (205/552)
+remote: Counting objects:  38% (210/552)
+remote: Counting objects:  39% (216/552)
+remote: Counting objects:  40% (221/552)
+remote: Counting objects:  41% (227/552)
+remote: Counting objects:  42% (232/552)
+remote: Counting objects:  43% (238/552)
+remote: Counting objects:  44% (243/552)
+remote: Counting objects:  45% (249/552)
+remote: Counting objects:  46% (254/552)
+remote: Counting objects:  47% (260/552)
+remote: Counting objects:  48% (265/552)
+remote: Counting objects:  49% (271/552)
+remote: Counting objects:  50% (276/552)
+remote: Counting objects:  51% (282/552)
+remote: Counting objects:  52% (288/552)
+remote: Counting objects:  53% (293/552)
+remote: Counting objects:  54% (299/552)
+remote: Counting objects:  55% (304/552)
+remote: Counting objects:  56% (310/552)
+remote: Counting objects:  57% (315/552)
+remote: Counting objects:  58% (321/552)
+remote: Counting objects:  59% (326/552)
+remote: Counting objects:  60% (332/552)
+remote: Counting objects:  61% (337/552)
+remote: Counting objects:  62% (343/552)
+remote: Counting objects:  63% (348/552)
+remote: Counting objects:  64% (354/552)
+remote: Counting objects:  65% (359/552)
+remote: Counting objects:  66% (365/552)
+remote: Counting objects:  67% (370/552)
+remote: Counting objects:  68% (376/552)
+remote: Counting objects:  69% (381/552)
+remote: Counting objects:  70% (387/552)
+remote: Counting objects:  71% (392/552)
+remote: Counting objects:  72% (398/552)
+remote: Counting objects:  73% (403/552)
+remote: Counting objects:  74% (409/552)
+remote: Counting objects:  75% (414/552)
+remote: Counting objects:  76% (420/552)
+remote: Counting objects:  77% (426/552)
+remote: Counting objects:  78% (431/552)
+remote: Counting objects:  79% (437/552)
+remote: Counting objects:  80% (442/552)
+remote: Counting objects:  81% (448/552)
+remote: Counting objects:  82% (453/552)
+remote: Counting objects:  83% (459/552)
+remote: Counting objects:  84% (464/552)
+remote: Counting objects:  85% (470/552)
+remote: Counting objects:  86% (475/552)
+remote: Counting objects:  87% (481/552)
+remote: Counting objects:  88% (486/552)
+remote: Counting objects:  89% (492/552)
+remote: Counting objects:  90% (497/552)
+remote: Counting objects:  91% (503/552)
+remote: Counting objects:  92% (508/552)
+remote: Counting objects:  93% (514/552)
+remote: Counting objects:  94% (519/552)
+remote: Counting objects:  95% (525/552)
+remote: Counting objects:  96% (530/552)
+remote: Counting objects:  97% (536/552)
+remote: Counting objects:  98% (541/552)
+remote: Counting objects:  99% (547/552)
+remote: Counting objects: 100% (552/552)
+remote: Counting objects: 100% (552/552), done.
+remote: Compressing objects:   0% (1/344)
+remote: Compressing objects:   1% (4/344)
+remote: Compressing objects:   2% (7/344)
+remote: Compressing objects:   3% (11/344)
+remote: Compressing objects:   4% (14/344)
+remote: Compressing objects:   5% (18/344)
+remote: Compressing objects:   6% (21/344)
+remote: Compressing objects:   7% (25/344)
+remote: Compressing objects:   8% (28/344)
+remote: Compressing objects:   9% (31/344)
+remote: Compressing objects:  10% (35/344)
+remote: Compressing objects:  11% (38/344)
+remote: Compressing objects:  12% (42/344)
+remote: Compressing objects:  13% (45/344)
+remote: Compressing objects:  14% (49/344)
+remote: Compressing objects:  15% (52/344)
+remote: Compressing objects:  16% (56/344)
+remote: Compressing objects:  17% (59/344)
+remote: Compressing objects:  18% (62/344)
+remote: Compressing objects:  19% (66/344)
+remote: Compressing objects:  20% (69/344)
+remote: Compressing objects:  21% (73/344)
+remote: Compressing objects:  22% (76/344)
+remote: Compressing objects:  23% (80/344)
+remote: Compressing objects:  24% (83/344)
+remote: Compressing objects:  25% (86/344)
+remote: Compressing objects:  26% (90/344)
+remote: Compressing objects:  27% (93/344)
+remote: Compressing objects:  28% (97/344)
+remote: Compressing objects:  29% (100/344)
+remote: Compressing objects:  30% (104/344)
+remote: Compressing objects:  31% (107/344)
+remote: Compressing objects:  32% (111/344)
+remote: Compressing objects:  33% (114/344)
+remote: Compressing objects:  34% (117/344)
+remote: Compressing objects:  35% (121/344)
+remote: Compressing objects:  36% (124/344)
+remote: Compressing objects:  37% (128/344)
+remote: Compressing objects:  38% (131/344)
+remote: Compressing objects:  39% (135/344)
+remote: Compressing objects:  40% (138/344)
+remote: Compressing objects:  41% (142/344)
+remote: Compressing objects:  42% (145/344)
+remote: Compressing objects:  43% (148/344)
+remote: Compressing objects:  44% (152/344)
+remote: Compressing objects:  45% (155/344)
+remote: Compressing objects:  46% (159/344)
+remote: Compressing objects:  47% (162/344)
+remote: Compressing objects:  48% (166/344)
+remote: Compressing objects:  49% (169/344)
+remote: Compressing objects:  50% (172/344)
+remote: Compressing objects:  51% (176/344)
+remote: Compressing objects:  52% (179/344)
+remote: Compressing objects:  53% (183/344)
+remote: Compressing objects:  54% (186/344)
+remote: Compressing objects:  55% (190/344)
+remote: Compressing objects:  56% (193/344)
+remote: Compressing objects:  57% (197/344)
+remote: Compressing objects:  58% (200/344)
+remote: Compressing objects:  59% (203/344)
+remote: Compressing objects:  60% (207/344)
+remote: Compressing objects:  61% (210/344)
+remote: Compressing objects:  62% (214/344)
+remote: Compressing objects:  63% (217/344)
+remote: Compressing objects:  64% (221/344)
+remote: Compressing objects:  65% (224/344)
+remote: Compressing objects:  66% (228/344)
+remote: Compressing objects:  67% (231/344)
+remote: Compressing objects:  68% (234/344)
+remote: Compressing objects:  69% (238/344)
+remote: Compressing objects:  70% (241/344)
+remote: Compressing objects:  71% (245/344)
+remote: Compressing objects:  72% (248/344)
+remote: Compressing objects:  73% (252/344)
+remote: Compressing objects:  74% (255/344)
+remote: Compressing objects:  75% (258/344)
+remote: Compressing objects:  76% (262/344)
+remote: Compressing objects:  77% (265/344)
+remote: Compressing objects:  78% (269/344)
+remote: Compressing objects:  79% (272/344)
+remote: Compressing objects:  80% (276/344)
+remote: Compressing objects:  81% (279/344)
+remote: Compressing objects:  82% (283/344)
+remote: Compressing objects:  83% (286/344)
+remote: Compressing objects:  84% (289/344)
+remote: Compressing objects:  85% (293/344)
+remote: Compressing objects:  86% (296/344)
+remote: Compressing objects:  87% (300/344)
+remote: Compressing objects:  88% (303/344)
+remote: Compressing objects:  89% (307/344)
+remote: Compressing objects:  90% (310/344)
+remote: Compressing objects:  91% (314/344)
+remote: Compressing objects:  92% (317/344)
+remote: Compressing objects:  93% (320/344)
+remote: Compressing objects:  94% (324/344)
+remote: Compressing objects:  95% (327/344)
+remote: Compressing objects:  96% (331/344)
+remote: Compressing objects:  97% (334/344)
+remote: Compressing objects:  98% (338/344)
+remote: Compressing objects:  99% (341/344)
+remote: Compressing objects: 100% (344/344)
+remote: Compressing objects: 100% (344/344), done.
+Receiving objects:   0% (1/552)
+Receiving objects:   1% (6/552)
+Receiving objects:   2% (12/552)
+Receiving objects:   3% (17/552)
+Receiving objects:   4% (23/552)
+Receiving objects:   5% (28/552)
+Receiving objects:   6% (34/552)
+Receiving objects:   7% (39/552)
+Receiving objects:   8% (45/552)
+Receiving objects:   9% (50/552)
+Receiving objects:  10% (56/552)
+Receiving objects:  11% (61/552)
+Receiving objects:  12% (67/552)
+Receiving objects:  13% (72/552)
+Receiving objects:  14% (78/552)
+Receiving objects:  15% (83/552)
+Receiving objects:  16% (89/552)
+Receiving objects:  17% (94/552)
+Receiving objects:  18% (100/552)
+Receiving objects:  19% (105/552)
+Receiving objects:  20% (111/552)
+Receiving objects:  21% (116/552)
+Receiving objects:  22% (122/552)
+Receiving objects:  23% (127/552)
+Receiving objects:  24% (133/552)
+Receiving objects:  25% (138/552)
+Receiving objects:  26% (144/552)
+Receiving objects:  27% (150/552)
+Receiving objects:  28% (155/552)
+Receiving objects:  29% (161/552)
+Receiving objects:  30% (166/552)
+Receiving objects:  31% (172/552)
+Receiving objects:  32% (177/552)
+Receiving objects:  33% (183/552)
+Receiving objects:  34% (188/552)
+Receiving objects:  35% (194/552)
+Receiving objects:  36% (199/552)
+Receiving objects:  37% (205/552)
+Receiving objects:  38% (210/552)
+Receiving objects:  39% (216/552)
+Receiving objects:  40% (221/552)
+Receiving objects:  41% (227/552)
+Receiving objects:  42% (232/552)
+Receiving objects:  43% (238/552)
+Receiving objects:  44% (243/552)
+Receiving objects:  45% (249/552)
+Receiving objects:  46% (254/552)
+Receiving objects:  47% (260/552)
+Receiving objects:  48% (265/552)
+Receiving objects:  49% (271/552)
+Receiving objects:  50% (276/552)
+Receiving objects:  51% (282/552)
+Receiving objects:  52% (288/552)
+Receiving objects:  53% (293/552)
+Receiving objects:  54% (299/552)
+Receiving objects:  55% (304/552)
+Receiving objects:  56% (310/552)
+Receiving objects:  57% (315/552)
+Receiving objects:  58% (321/552)
+Receiving objects:  59% (326/552)
+Receiving objects:  60% (332/552)
+Receiving objects:  61% (337/552)
+Receiving objects:  62% (343/552)
+Receiving objects:  63% (348/552)
+Receiving objects:  64% (354/552)
+Receiving objects:  65% (359/552)
+Receiving objects:  66% (365/552)
+Receiving objects:  67% (370/552)
+Receiving objects:  68% (376/552)
+Receiving objects:  69% (381/552)
+Receiving objects:  70% (387/552)
+Receiving objects:  71% (392/552)
+Receiving objects:  72% (398/552)
+Receiving objects:  73% (403/552)
+Receiving objects:  74% (409/552)
+Receiving objects:  75% (414/552)
+Receiving objects:  76% (420/552)
+Receiving objects:  77% (426/552)
+Receiving objects:  78% (431/552)
+Receiving objects:  79% (437/552)
+Receiving objects:  80% (442/552)
+Receiving objects:  81% (448/552)
+Receiving objects:  82% (453/552)
+Receiving objects:  83% (459/552)
+Receiving objects:  84% (464/552)
+Receiving objects:  85% (470/552)
+Receiving objects:  86% (475/552)
+Receiving objects:  87% (481/552)
+Receiving objects:  88% (486/552)
+Receiving objects:  89% (492/552)
+remote: Total 552 (delta 238), reused 505 (delta 192), pack-reused 0 (from 0)
+Receiving objects:  90% (497/552)
+Receiving objects:  91% (503/552)
+Receiving objects:  92% (508/552)
+Receiving objects:  93% (514/552)
+Receiving objects:  94% (519/552)
+Receiving objects:  95% (525/552)
+Receiving objects:  96% (530/552)
+Receiving objects:  97% (536/552)
+Receiving objects:  98% (541/552)
+Receiving objects:  99% (547/552)
+Receiving objects: 100% (552/552)
+Receiving objects: 100% (552/552), 559.96 KiB | 46.66 MiB/s, done.
+Resolving deltas:   0% (0/238)
+Resolving deltas:   1% (3/238)
+Resolving deltas:   2% (5/238)
+Resolving deltas:   3% (8/238)
+Resolving deltas:   4% (10/238)
+Resolving deltas:   5% (12/238)
+Resolving deltas:   6% (15/238)
+Resolving deltas:   7% (17/238)
+Resolving deltas:   8% (20/238)
+Resolving deltas:   9% (22/238)
+Resolving deltas:  10% (24/238)
+Resolving deltas:  11% (27/238)
+Resolving deltas:  12% (29/238)
+Resolving deltas:  13% (31/238)
+Resolving deltas:  14% (34/238)
+Resolving deltas:  15% (36/238)
+Resolving deltas:  16% (39/238)
+Resolving deltas:  17% (41/238)
+Resolving deltas:  18% (43/238)
+Resolving deltas:  19% (46/238)
+Resolving deltas:  20% (48/238)
+Resolving deltas:  21% (50/238)
+Resolving deltas:  22% (53/238)
+Resolving deltas:  23% (55/238)
+Resolving deltas:  24% (58/238)
+Resolving deltas:  25% (60/238)
+Resolving deltas:  26% (62/238)
+Resolving deltas:  27% (65/238)
+Resolving deltas:  28% (67/238)
+Resolving deltas:  29% (70/238)
+Resolving deltas:  30% (72/238)
+Resolving deltas:  31% (74/238)
+Resolving deltas:  32% (77/238)
+Resolving deltas:  33% (79/238)
+Resolving deltas:  34% (81/238)
+Resolving deltas:  35% (84/238)
+Resolving deltas:  36% (86/238)
+Resolving deltas:  37% (89/238)
+Resolving deltas:  38% (91/238)
+Resolving deltas:  39% (93/238)
+Resolving deltas:  40% (96/238)
+Resolving deltas:  41% (98/238)
+Resolving deltas:  42% (100/238)
+Resolving deltas:  43% (103/238)
+Resolving deltas:  44% (105/238)
+Resolving deltas:  45% (108/238)
+Resolving deltas:  46% (110/238)
+Resolving deltas:  47% (112/238)
+Resolving deltas:  48% (115/238)
+Resolving deltas:  49% (117/238)
+Resolving deltas:  50% (119/238)
+Resolving deltas:  51% (122/238)
+Resolving deltas:  52% (124/238)
+Resolving deltas:  53% (127/238)
+Resolving deltas:  54% (129/238)
+Resolving deltas:  55% (131/238)
+Resolving deltas:  56% (134/238)
+Resolving deltas:  57% (136/238)
+Resolving deltas:  58% (139/238)
+Resolving deltas:  59% (141/238)
+Resolving deltas:  60% (143/238)
+Resolving deltas:  61% (146/238)
+Resolving deltas:  62% (148/238)
+Resolving deltas:  63% (150/238)
+Resolving deltas:  64% (153/238)
+Resolving deltas:  65% (155/238)
+Resolving deltas:  66% (158/238)
+Resolving deltas:  67% (160/238)
+Resolving deltas:  68% (162/238)
+Resolving deltas:  69% (165/238)
+Resolving deltas:  70% (167/238)
+Resolving deltas:  71% (169/238)
+Resolving deltas:  72% (172/238)
+Resolving deltas:  73% (174/238)
+Resolving deltas:  74% (177/238)
+Resolving deltas:  75% (179/238)
+Resolving deltas:  76% (181/238)
+Resolving deltas:  77% (184/238)
+Resolving deltas:  78% (186/238)
+Resolving deltas:  79% (189/238)
+Resolving deltas:  80% (191/238)
+Resolving deltas:  81% (193/238)
+Resolving deltas:  82% (196/238)
+Resolving deltas:  83% (198/238)
+Resolving deltas:  84% (200/238)
+Resolving deltas:  85% (203/238)
+Resolving deltas:  86% (205/238)
+Resolving deltas:  87% (208/238)
+Resolving deltas:  88% (210/238)
+Resolving deltas:  89% (212/238)
+Resolving deltas:  90% (215/238)
+Resolving deltas:  91% (217/238)
+Resolving deltas:  92% (219/238)
+Resolving deltas:  93% (222/238)
+Resolving deltas:  94% (224/238)
+Resolving deltas:  95% (227/238)
+Resolving deltas:  96% (229/238)
+Resolving deltas:  97% (231/238)
+Resolving deltas:  98% (234/238)
+Resolving deltas:  99% (236/238)
+Resolving deltas: 100% (238/238)
+Resolving deltas: 100% (238/238), done.
+$ git clean -ffxdq
+# Fetch and checkout commit
+$ git fetch -v --prune -- origin a4591df104f154ba31438471e822ce78254fe4d0
+POST git-upload-pack (102 bytes)
+From https://github.com/vyva360-byte/habiff-cast
+ * branch            a4591df104f154ba31438471e822ce78254fe4d0 -> FETCH_HEAD
+# Verifying commit "a4591df104f154ba31438471e822ce78254fe4d0" is on branch "continuation/broadcast-acceptance-20261228"
+$ git fetch -v --prune -- origin +refs/heads/continuation/broadcast-acceptance-20261228:refs/buildkite-agent/commit-verification-branch-tip
+POST git-upload-pack (599 bytes)
+From https://github.com/vyva360-byte/habiff-cast
+ * [new branch]      continuation/broadcast-acceptance-20261228 -> refs/buildkite-agent/commit-verification-branch-tip
+ = [up to date]      continuation/broadcast-acceptance-20261228 -> origin/continuation/broadcast-acceptance-20261228
+$ git merge-base --is-ancestor a4591df104f154ba31438471e822ce78254fe4d0 a4591df104f154ba31438471e822ce78254fe4d0
+$ git update-ref -d refs/buildkite-agent/commit-verification-branch-tip
+$ git -c advice.detachedHead=false checkout -f a4591df104f154ba31438471e822ce78254fe4d0
+HEAD is now at a4591df Harden OBS live path and overlays; add browser acceptance and status ledgers
+# Cleaning again to catch any post-checkout changes
+$ git clean -ffxdq
+# Remote Git mirror: outcome=skipped site=none skip_reason=no-url
+# Checking to see if git commit information needs to be sent to Buildkite...
+# BUILDKITE_COMMIT is already resolved and meta-data populated, skipping
+~~~ Running agent pre-command hook]7501;state=done:id=checkout:app=buildkite-agent\]7501;state=working:id=hook/agent/pre-command:app=buildkite-agent:msg=UnVubmluZyBhZ2VudCBwcmUtY29tbWFuZCBob29r\
+$ /buildkite/agent/hooks/pre-command
+No cache paths specified. Skipping cache mounting.
+~~~ Running commands]7501;state=done:id=hook/agent/pre-command:app=buildkite-agent\]7501;state=working:id=command:app=buildkite-agent:msg=UnVubmluZyB0aGUgY29tbWFuZA==\
+$ bash .buildkite/linux-verify.sh
+== hosted runner ==
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+cpu=2 mem_mb=3975
+Filesystem      Size  Used Avail Use% Mounted on
+overlay          48G  363M   47G   1% /
+== enable 6 GB swap ==
+swapon: /swapfile: swapon failed: Operation not permitted
+warning: could not enable swap
+== system packages: build-essential pkg-config libicu74 ca-certificates ==
+debconf: delaying package configuration, since apt-utils is not installed
+== install pnpm 10.28.0 ==
+added 1 package in 1s
+Reshimming mise 24.22.1...
+== install Rust stable ==
+info: downloading installer
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+info: downloading 3 components
+        cargo downloading [               ]         0 B (0 B/s, ETA: 0s)
+        cargo downloading [               ]   10.32 MiB (0 B/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (140.52 MiB/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (55.69 MiB/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (54.32 MiB/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (54.60 MiB/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (55.23 MiB/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (55.23 MiB/s, ETA: 0s)                                                                                       rust-std downloading [               ]         0 B (0 B/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (55.23 MiB/s, ETA: 0s)                                                                                       rust-std downloading [               ]   30.37 MiB (0 B/s, ETA: 0s)
+        cargo downloading [#              ]   10.32 MiB (55.23 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (52.57 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (55.23 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (51.22 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (51.25 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (51.41 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (51.67 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (52.04 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (54.45 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (54.97 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (55.26 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (58.79 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (58.82 MiB/s, ETA: 1s)
+        cargo downloading [#              ]   10.32 MiB (58.79 MiB/s, ETA: 0s)                                                                                       rust-std downloading [#              ]   30.37 MiB (21.16 MiB/s, ETA: 1s)
+        cargo pending installation            10.32 MiB                                                                                                              rust-std downloading [#####          ]   30.37 MiB (113.53 MiB/s, ETA: 0s)
+        cargo unpacking   [##             ]   10.32 MiB (19.38 MiB/s, ETA: 0s)                                                                                       rust-std downloading [###########    ]   30.37 MiB (170.59 MiB/s, ETA: 0s)                                                                                         rustc downloading [#              ]   80.59 MiB (21.81 MiB/s, ETA: 4s)
+        cargo unpacking   [##             ]   10.32 MiB (19.38 MiB/s, ETA: 0s)                                                                                       rust-std downloading [###############]   30.37 MiB (183.91 MiB/s, ETA: 0s)                                                                                         rustc downloading [#              ]   80.59 MiB (21.81 MiB/s, ETA: 4s)
+        cargo unpacking   [####           ]   10.32 MiB (23.07 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [##             ]   80.59 MiB (8.62 MiB/s, ETA: 9s)
+        cargo unpacking   [####           ]   10.32 MiB (23.07 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [####           ]   80.59 MiB (27.87 MiB/s, ETA: 2s)
+        cargo unpacking   [########       ]   10.32 MiB (23.96 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [#####          ]   80.59 MiB (44.64 MiB/s, ETA: 1s)
+        cargo unpacking   [#########      ]   10.32 MiB (23.93 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [#######        ]   80.59 MiB (56.52 MiB/s, ETA: 1s)
+        cargo unpacking   [#########      ]   10.32 MiB (23.93 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [#########      ]   80.59 MiB (66.92 MiB/s, ETA: 1s)
+        cargo unpacking   [############   ]   10.32 MiB (23.22 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [###########    ]   80.59 MiB (76.29 MiB/s, ETA: 0s)
+        cargo unpacking   [############   ]   10.32 MiB (23.22 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [############   ]   80.59 MiB (84.60 MiB/s, ETA: 0s)
+        cargo unpacking   [###############]   10.32 MiB (22.97 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc downloading [#############  ]   80.59 MiB (90.96 MiB/s, ETA: 0s)
+        cargo unpacking   [###############]   10.32 MiB (22.93 MiB/s, ETA: 0s)                                                                                       rust-std pending installation            30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+        cargo installing \                    10.32 MiB                                                                                                              rust-std pending installation            30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+        cargo installed                       10.32 MiB                                                                                                              rust-std pending installation            30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+     rust-std unpacking   [#              ]   30.37 MiB (22.31 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [##             ]   30.37 MiB (22.18 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [##             ]   30.37 MiB (22.33 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###            ]   30.37 MiB (22.75 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###            ]   30.37 MiB (23.01 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [####           ]   30.37 MiB (23.11 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#####          ]   30.37 MiB (23.21 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#####          ]   30.37 MiB (23.31 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [######         ]   30.37 MiB (23.37 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [######         ]   30.37 MiB (23.38 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#######        ]   30.37 MiB (23.32 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#######        ]   30.37 MiB (23.20 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [########       ]   30.37 MiB (22.90 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [########       ]   30.37 MiB (22.90 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [########       ]   30.37 MiB (22.77 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#########      ]   30.37 MiB (22.58 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#########      ]   30.37 MiB (22.42 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#########      ]   30.37 MiB (22.30 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [##########     ]   30.37 MiB (22.04 MiB/s, ETA: 1s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###########    ]   30.37 MiB (21.69 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###########    ]   30.37 MiB (21.69 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###########    ]   30.37 MiB (21.69 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###########    ]   30.37 MiB (21.60 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [############   ]   30.37 MiB (21.49 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [############   ]   30.37 MiB (21.39 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#############  ]   30.37 MiB (21.28 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [#############  ]   30.37 MiB (21.19 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [############## ]   30.37 MiB (21.08 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [############## ]   30.37 MiB (20.96 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [############## ]   30.37 MiB (20.90 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std unpacking   [###############]   30.37 MiB (20.83 MiB/s, ETA: 0s)                                                                                          rustc pending installation            80.59 MiB
+     rust-std installing -                    30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+     rust-std installing -                    30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+     rust-std installed                       30.37 MiB                                                                                                                 rustc pending installation            80.59 MiB
+        rustc unpacking   [#              ]   80.59 MiB (39.56 MiB/s, ETA: 2s)
+        rustc unpacking   [#              ]   80.59 MiB (33.56 MiB/s, ETA: 2s)
+        rustc unpacking   [#              ]   80.59 MiB (30.49 MiB/s, ETA: 3s)
+        rustc unpacking   [#              ]   80.59 MiB (30.31 MiB/s, ETA: 3s)
+        rustc unpacking   [##             ]   80.59 MiB (29.08 MiB/s, ETA: 3s)
+        rustc unpacking   [##             ]   80.59 MiB (28.27 MiB/s, ETA: 3s)
+        rustc unpacking   [##             ]   80.59 MiB (27.88 MiB/s, ETA: 3s)
+        rustc unpacking   [##             ]   80.59 MiB (27.44 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (27.17 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (26.97 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (26.68 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (26.06 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (26.06 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (25.39 MiB/s, ETA: 3s)
+        rustc unpacking   [###            ]   80.59 MiB (25.39 MiB/s, ETA: 3s)
+        rustc unpacking   [####           ]   80.59 MiB (24.98 MiB/s, ETA: 3s)
+        rustc unpacking   [####           ]   80.59 MiB (24.62 MiB/s, ETA: 3s)
+        rustc unpacking   [####           ]   80.59 MiB (24.62 MiB/s, ETA: 3s)
+        rustc unpacking   [####           ]   80.59 MiB (24.45 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (24.03 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (23.69 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (23.58 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (23.58 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (23.58 MiB/s, ETA: 2s)
+        rustc unpacking   [#####          ]   80.59 MiB (23.47 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (23.33 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (23.13 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (23.13 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (23.04 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (22.96 MiB/s, ETA: 2s)
+        rustc unpacking   [######         ]   80.59 MiB (22.92 MiB/s, ETA: 2s)
+        rustc unpacking   [#######        ]   80.59 MiB (22.80 MiB/s, ETA: 2s)
+        rustc unpacking   [#######        ]   80.59 MiB (22.80 MiB/s, ETA: 2s)
+        rustc unpacking   [#######        ]   80.59 MiB (22.73 MiB/s, ETA: 2s)
+        rustc unpacking   [#######        ]   80.59 MiB (22.67 MiB/s, ETA: 2s)
+        rustc unpacking   [#######        ]   80.59 MiB (22.62 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.54 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.49 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.47 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.42 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.32 MiB/s, ETA: 2s)
+        rustc unpacking   [########       ]   80.59 MiB (22.32 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (22.25 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (22.21 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (22.17 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (22.11 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (22.04 MiB/s, ETA: 2s)
+        rustc unpacking   [#########      ]   80.59 MiB (21.97 MiB/s, ETA: 1s)
+        rustc unpacking   [##########     ]   80.59 MiB (21.94 MiB/s, ETA: 1s)
+        rustc unpacking   [##########     ]   80.59 MiB (21.89 MiB/s, ETA: 1s)
+        rustc unpacking   [##########     ]   80.59 MiB (21.82 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.75 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.75 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.74 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.71 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.66 MiB/s, ETA: 1s)
+        rustc unpacking   [###########    ]   80.59 MiB (21.62 MiB/s, ETA: 1s)
+        rustc unpacking   [############   ]   80.59 MiB (21.59 MiB/s, ETA: 1s)
+        rustc unpacking   [############   ]   80.59 MiB (21.59 MiB/s, ETA: 1s)
+        rustc unpacking   [############   ]   80.59 MiB (21.56 MiB/s, ETA: 1s)
+        rustc unpacking   [############   ]   80.59 MiB (21.54 MiB/s, ETA: 1s)
+        rustc unpacking   [############   ]   80.59 MiB (21.50 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.49 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.47 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.46 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.42 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.42 MiB/s, ETA: 1s)
+        rustc unpacking   [#############  ]   80.59 MiB (21.41 MiB/s, ETA: 1s)
+        rustc unpacking   [############## ]   80.59 MiB (21.37 MiB/s, ETA: 0s)
+        rustc unpacking   [############## ]   80.59 MiB (21.37 MiB/s, ETA: 0s)
+        rustc unpacking   [############## ]   80.59 MiB (21.35 MiB/s, ETA: 0s)
+        rustc unpacking   [############## ]   80.59 MiB (21.33 MiB/s, ETA: 0s)
+        rustc unpacking   [############## ]   80.59 MiB (21.32 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.29 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.27 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.27 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.23 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.22 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.22 MiB/s, ETA: 0s)
+        rustc unpacking   [###############]   80.59 MiB (21.20 MiB/s, ETA: 0s)
+        rustc installing /                    80.59 MiB
+        rustc installing /                    80.59 MiB
+        rustc installed                       80.59 MiB                                                                                                         info: default toolchain set to stable-x86_64-unknown-linux-gnu
+  stable-x86_64-unknown-linux-gnu installed - rustc 1.101.0 (4fe83d837 2026-12-22)
+Rust is installed now. Great!
+To get started you need Cargo's bin directory ($HOME/.cargo/bin) in your PATH
+environment variable. This has not been done automatically.
+To configure your current shell, you need to source
+the corresponding env file under $HOME/.cargo.
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh/bash
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CPPFLAGS
+CPPFLAGS = None
+cargo:rerun-if-env-changed=HOST_CPPFLAGS
+HOST_CPPFLAGS = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64_unknown_linux_gnu
+CPPFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64-unknown-linux-gnu
+CPPFLAGS_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+== install PowerShell 7.4.6 ==
+/tmp/powershell-7.4.6-linux-x64.tar.gz: OK
+== toolchain ==
+v24.22.1
+11.19.1
+10.28.0
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+=PowerShell 7.4.6
+== pnpm install --frozen-lockfile ==
+Scope: all 3 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +49
++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 49, reused 0, downloaded 48, added 12
+Progress: resolved 49, reused 0, downloaded 49, added 49, done
+Done in 1.4s using pnpm v10.28.0
+== scripts/verify-all.ps1 ==
+=== license-check ==
+LICENSE_CHECK_OK files=157 repo=habiff-cast mode=open-core
+=]0;== cargo-test-workspace ==
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded atomic-waker v1.1.2
+  Downloaded autocfg v1.5.2
+  Downloaded axum v0.8.9
+  Downloaded base64 v0.22.1
+  Downloaded base64 v0.23.1
+  Downloaded bitflags v2.13.2
+  Downloaded block-buffer v0.10.4
+  Downloaded block-buffer v0.12.3
+  Downloaded bytes v1.12.2
+  Downloaded cc v1.15.0
+  Downloaded cfg-if v1.0.5
+  Downloaded cfg_aliases v0.2.2
+  Downloaded chacha20 v0.10.2
+  Downloaded chrono v0.4.46
+  Downloaded const-oid v0.9.6
+  Downloaded const-oid v0.10.3
+  Downloaded cpufeatures v0.2.17
+  Downloaded cpufeatures v0.3.2
+  Downloaded crypto-common v0.1.7
+  Downloaded crypto-common v0.2.2
+  Downloaded log v0.4.35
+  Downloaded typenum v1.20.1
+  Downloaded unicode-ident v1.0.27
+  Downloaded unicode-xid v0.2.6
+  Downloaded untrusted v0.9.0
+  Downloaded url v2.5.9
+  Downloaded utf_types v1.0.0
+  Downloaded uuid v1.30.0
+  Downloaded vcpkg v0.2.15
+  Downloaded version_check v0.9.5
+  Downloaded want v0.3.2
+  Downloaded webpki-roots v1.0.12
+  Downloaded writeable v0.6.4
+  Downloaded yoke-derive v0.8.4
+  Downloaded zerocopy v0.8.66
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded zerofrom v0.1.8
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded zerotrie v0.2.5
+  Downloaded zerovec-derive v0.11.7
+  Downloaded zmij v1.0.23
+  Downloaded curve25519-dalek v4.1.3
+  Downloaded darling v0.24.1
+  Downloaded darling_core v0.24.1
+  Downloaded darling_macro v0.24.1
+  Downloaded data-encoding v2.11.1
+  Downloaded der v0.7.10
+  Downloaded deranged v0.5.9
+  Downloaded derive_more v2.1.1
+  Downloaded derive_more-impl v2.1.1
+  Downloaded digest v0.10.7
+  Downloaded digest v0.11.3
+  Downloaded displaydoc v0.2.7
+  Downloaded dyn-clone v1.0.20
+  Downloaded ed25519 v2.2.3
+  Downloaded ed25519-dalek v2.2.0
+  Downloaded equivalent v1.0.3
+  Downloaded errno v0.3.15
+  Downloaded fallible-iterator v0.3.0
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded fastrand v2.5.0
+  Downloaded find-msvc-tools v0.1.18
+  Downloaded form_urlencoded v1.2.3
+  Downloaded futures-channel v0.3.34
+  Downloaded futures-core v0.3.34
+  Downloaded futures-io v0.3.34
+  Downloaded futures-macro v0.3.34
+  Downloaded futures-sink v0.3.34
+  Downloaded futures-util v0.3.34
+  Downloaded generic-array v0.14.7
+  Downloaded getrandom v0.2.17
+  Downloaded getrandom v0.4.4
+  Downloaded hashbrown v0.17.2
+  Downloaded hex v0.4.3
+  Downloaded http v1.6.0
+  Downloaded http-body v1.1.0
+  Downloaded httparse v1.10.1
+  Downloaded hybrid-array v0.4.16
+  Downloaded hyper v1.13.1
+  Downloaded hyper-rustls v0.27.11
+  Downloaded lru-slab v0.1.3
+  Downloaded matchit v0.8.4
+  Downloaded memchr v2.8.4
+  Downloaded mime_guess v2.0.5
+  Downloaded num-conv v0.2.2
+  Downloaded num-traits v0.2.19
+  Downloaded once_cell v1.21.4
+  Downloaded parking_lot v0.12.5
+  Downloaded parking_lot_core v0.9.12
+  Downloaded percent-encoding v2.3.2
+  Downloaded pin-project-lite v0.2.19
+  Downloaded pkg-config v0.3.34
+  Downloaded potential_utf v0.1.6
+  Downloaded powerfmt v0.2.1
+  Downloaded ppv-lite86 v0.2.21
+  Downloaded proc-macro2 v1.0.107
+  Downloaded quinn v0.11.12
+  Downloaded quinn-proto v0.11.19
+  Downloaded quinn-udp v0.5.16
+  Downloaded quote v1.0.47
+  Downloaded icu_collections v2.4.0
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_properties_data v2.4.0
+  Downloaded ident_case v1.0.1
+  Downloaded idna v1.1.0
+  Downloaded idna_adapter v1.2.2
+  Downloaded indexmap v2.15.0
+  Downloaded itoa v1.0.19
+  Downloaded jobserver v0.1.36
+  Downloaded rand v0.8.8
+  Downloaded rand v0.9.5
+  Downloaded rand_chacha v0.9.0
+  Downloaded rand_core v0.6.4
+  Downloaded rand_core v0.9.5
+  Downloaded rand_core v0.10.1
+  Downloaded rand_pcg v0.10.3
+  Downloaded ref-cast v1.0.27
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded reqwest v0.12.28
+  Downloaded rgb v0.8.53
+  Downloaded litemap v0.8.3
+  Downloaded lock_api v0.4.14
+  Downloaded rustc-hash v2.1.5
+  Downloaded rustc_version v0.4.1
+  Downloaded rustls v0.23.49
+  Downloaded rustls-pki-types v1.16.0
+  Downloaded rustls-webpki v0.103.17
+  Downloaded ryu v1.0.23
+  Downloaded schemars v0.9.0
+  Downloaded schemars v1.2.3
+  Downloaded scopeguard v1.2.0
+  Downloaded semver v1.0.28
+  Downloaded serde v1.0.230
+  Downloaded bs58 v0.5.1
+  Downloaded curve25519-dalek-derive v0.1.1
+  Downloaded futures-task v0.3.34
+  Downloaded http-body-util v0.1.5
+  Downloaded http-range-header v0.4.2
+  Downloaded hyper-util v0.1.22
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded indexmap v1.9.3
+  Downloaded ipnet v2.12.3
+  Downloaded mime v0.3.18
+  Downloaded pkcs8 v0.10.2
+  Downloaded serde_core v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded serde_json v1.0.157
+  Downloaded serde_path_to_error v0.1.20
+  Downloaded serde_urlencoded v0.7.1
+  Downloaded sha1 v0.10.7
+  Downloaded sha1 v0.11.0
+  Downloaded sha1_smol v1.0.1
+  Downloaded sha2 v0.10.9
+  Downloaded shlex v2.0.1
+  Downloaded signal-hook-registry v1.4.9
+  Downloaded signature v2.2.0
+  Downloaded simdutf8 v0.1.5
+  Downloaded slab v0.4.12
+  Downloaded smallvec v1.16.7
+  Downloaded socket2 v0.6.7
+  Downloaded tungstenite v0.30.0
+  Downloaded libc v0.2.192
+  Downloaded rand v0.10.5
+  Downloaded tungstenite v0.29.0
+  Downloaded unicase v2.10.0
+  Downloaded utf8_iter v1.1.0
+  Downloaded zeroize v1.9.2
+  Downloaded mio v1.2.6
+  Downloaded rusqlite v0.32.1
+  Downloaded serde_derive_internals v0.29.1
+  Downloaded serde_with_macros v3.25.0
+  Downloaded ahash v0.8.17
+  Downloaded async-trait v0.1.92
+  Downloaded axum-core v0.5.6
+  Downloaded hashbrown v0.12.3
+  Downloaded hashbrown v0.14.5
+  Downloaded hashlink v0.9.1
+  Downloaded icu_properties v2.4.0
+  Downloaded yoke v0.8.4
+  Downloaded jiff v1.1.1
+  Downloaded jiff-core v0.1.8
+  Downloaded jiff-core v1.1.1
+  Downloaded ring v0.17.14
+  Downloaded schemars v0.8.22
+  Downloaded schemars_derive v0.8.22
+  Downloaded serde_with v3.25.0
+  Downloaded zerovec v0.11.9
+  Downloaded axum-macros v0.5.1
+  Downloaded jiff v0.2.46
+  Downloaded rand_chacha v0.3.1
+  Downloaded icu_normalizer v2.4.0
+  Downloaded tokio-util v0.7.20
+  Downloaded tower v0.5.3
+  Downloaded tower-http v0.6.11
+  Downloaded tower-layer v0.3.3
+  Downloaded tracing v0.1.45
+  Downloaded try-lock v0.2.5
+  Downloaded base64ct v1.8.3
+  Downloaded getrandom v0.3.4
+  Downloaded icu_provider v2.4.0
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded time-macros v0.2.32
+  Downloaded tokio-macros v2.7.2
+  Downloaded tokio-rustls v0.26.6
+  Downloaded tower-service v0.3.3
+  Downloaded spki v0.7.3
+  Downloaded syn v2.0.119
+  Downloaded tempfile v3.27.0
+  Downloaded tokio-websockets v0.13.4
+  Downloaded strsim v0.11.1
+  Downloaded subtle v2.6.1
+  Downloaded time v0.3.55
+  Downloaded tokio-tungstenite v0.30.0
+  Downloaded syn v3.0.10
+  Downloaded sync_wrapper v1.0.3
+  Downloaded thiserror v2.0.22
+  Downloaded thiserror-impl v2.0.22
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded time-core v0.1.9
+  Downloaded iana-time-zone v0.1.65
+  Downloaded rustix v1.1.7
+  Downloaded tinystr v0.8.5
+  Downloaded tokio-tungstenite v0.29.0
+  Downloaded tracing-attributes v0.1.32
+  Downloaded tracing-core v0.1.37
+  Downloaded httpdate v1.0.4
+  Downloaded synstructure v0.14.0
+  Downloaded tinyvec v1.13.3
+  Downloaded tokio v1.55.0
+  Downloaded libsqlite3-sys v0.30.1
+  Downloaded obws v0.15.0
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.192
+   Compiling syn v3.0.10
+   Compiling cfg-if v1.0.5
+   Compiling itoa v1.0.19
+   Compiling bytes v1.12.2
+   Compiling typenum v1.20.1
+   Compiling serde_core v1.0.230
+   Compiling pin-project-lite v0.2.19
+   Compiling version_check v0.9.5
+   Compiling errno v0.3.15
+   Compiling signal-hook-registry v1.4.9
+   Compiling tokio-macros v2.7.2
+   Compiling mio v1.2.6
+   Compiling socket2 v0.6.7
+   Compiling zerocopy v0.8.66
+   Compiling shlex v2.0.1
+   Compiling tokio v1.55.0
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.15.0
+   Compiling generic-array v0.14.7
+   Compiling smallvec v1.16.7
+   Compiling rand_core v0.10.1
+   Compiling serde v1.0.230
+   Compiling getrandom v0.4.4
+   Compiling thiserror v2.0.22
+   Compiling thiserror-impl v2.0.22
+   Compiling serde_derive v1.0.230
+   Compiling syn v2.0.119
+   Compiling zmij v1.0.23
+   Compiling log v0.4.35
+   Compiling futures-core v0.3.34
+   Compiling serde_json v1.0.157
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling memchr v2.8.4
+   Compiling once_cell v1.21.4
+   Compiling zeroize v1.9.2
+   Compiling digest v0.10.7
+   Compiling http v1.6.0
+   Compiling cpufeatures v0.2.17
+   Compiling bitflags v2.13.2
+   Compiling subtle v2.6.1
+   Compiling httparse v1.10.1
+   Compiling ahash v0.8.17
+   Compiling semver v1.0.28
+   Compiling futures-sink v0.3.34
+   Compiling rustc_version v0.4.1
+   Compiling synstructure v0.14.0
+   Compiling autocfg v1.5.2
+   Compiling pkg-config v0.3.34
+   Compiling base64 v0.22.1
+   Compiling vcpkg v0.2.15
+   Compiling num-traits v0.2.19
+   Compiling curve25519-dalek v4.1.3
+   Compiling tracing-attributes v0.1.32
+   Compiling libsqlite3-sys v0.30.1
+   Compiling futures-macro v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling tracing-core v0.1.37
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.45
+   Compiling hashbrown v0.14.5
+   Compiling zerofrom-derive v0.1.8
+   Compiling sha2 v0.10.9
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling serde_derive_internals v0.29.1
+   Compiling signature v2.2.0
+   Compiling schemars v0.8.22
+   Compiling ed25519 v2.2.3
+   Compiling schemars_derive v0.8.22
+   Compiling zerofrom v0.1.8
+   Compiling hashlink v0.9.1
+   Compiling yoke-derive v0.8.4
+   Compiling uuid v1.30.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling dyn-clone v1.0.20
+   Compiling stable_deref_trait v1.2.1
+   Compiling iana-time-zone v0.1.65
+   Compiling fallible-iterator v0.3.0
+   Compiling yoke v0.8.4
+   Compiling chrono v0.4.46
+   Compiling rusqlite v0.32.1
+   Compiling ed25519-dalek v2.2.0
+   Compiling hex v0.4.3
+   Compiling zerovec-derive v0.11.7
+   Compiling cast-schema v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-schema)
+   Compiling zerovec v0.11.9
+   Compiling displaydoc v0.2.7
+   Compiling data-encoding v2.11.1
+   Compiling cpufeatures v0.3.2
+   Compiling hybrid-array v0.4.16
+   Compiling getrandom v0.2.17
+   Compiling tinystr v0.8.5
+   Compiling ppv-lite86 v0.2.21
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.3
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling const-oid v0.10.3
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_core v2.4.0
+   Compiling digest v0.11.3
+   Compiling chacha20 v0.10.2
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling http-body v1.1.0
+   Compiling fastrand v2.5.0
+   Compiling icu_properties_data v2.4.0
+   Compiling percent-encoding v2.3.2
+   Compiling icu_normalizer_data v2.4.0
+   Compiling getrandom v0.3.4
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling rand v0.10.5
+   Compiling sha1 v0.11.0
+   Compiling tokio-util v0.7.20
+   Compiling sync_wrapper v1.0.3
+   Compiling tower-service v0.3.3
+   Compiling tungstenite v0.30.0
+   Compiling ring v0.17.14
+   Compiling try-lock v0.2.5
+   Compiling httpdate v1.0.4
+   Compiling want v0.3.2
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling tokio-tungstenite v0.30.0
+   Compiling rand_core v0.9.5
+   Compiling form_urlencoded v1.2.3
+   Compiling unicase v2.10.0
+   Compiling atomic-waker v1.1.2
+   Compiling mime v0.3.18
+   Compiling tower-layer v0.3.3
+   Compiling mime_guess v2.0.5
+   Compiling hyper v1.13.1
+   Compiling rand_chacha v0.9.0
+   Compiling idna_adapter v1.2.2
+   Compiling http-body-util v0.1.5
+   Compiling rustls-pki-types v1.16.0
+   Compiling futures-channel v0.3.34
+   Compiling untrusted v0.9.0
+   Compiling ipnet v2.12.3
+   Compiling base64 v0.23.1
+   Compiling hyper-util v0.1.22
+   Compiling idna v1.1.0
+   Compiling rand v0.9.5
+   Compiling tower v0.5.3
+   Compiling sha1 v0.10.7
+   Compiling rustls v0.23.49
+   Compiling ryu v1.0.23
+   Compiling rustix v1.1.7
+   Compiling serde_urlencoded v0.7.1
+   Compiling tungstenite v0.29.0
+   Compiling url v2.5.9
+   Compiling rustls-webpki v0.103.17
+   Compiling http-range-header v0.4.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling tower-http v0.6.11
+   Compiling tokio-tungstenite v0.29.0
+   Compiling axum-core v0.5.6
+   Compiling axum-macros v0.5.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling matchit v0.8.4
+   Compiling tokio-rustls v0.26.6
+   Compiling axum v0.8.9
+   Compiling tempfile v3.27.0
+   Compiling webpki-roots v1.0.12
+   Compiling hyper-rustls v0.27.11
+   Compiling reqwest v0.12.28
+   Compiling async-trait v0.1.92
+   Compiling rand_core v0.6.4
+   Compiling rand_chacha v0.3.1
+   Compiling parking_lot_core v0.9.12
+   Compiling rand v0.8.8
+   Compiling cast-adapters v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-adapters)
+   Compiling strsim v0.11.1
+   Compiling scopeguard v1.2.0
+   Compiling ident_case v1.0.1
+   Compiling darling_core v0.24.1
+   Compiling lock_api v0.4.14
+   Compiling parking_lot v0.12.5
+   Compiling unicode-xid v0.2.6
+   Compiling derive_more-impl v2.1.1
+   Compiling darling_macro v0.24.1
+   Compiling darling v0.24.1
+   Compiling serde_with_macros v3.25.0
+   Compiling cast-server v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-server)
+   Compiling deranged v0.5.9
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling sha1_smol v1.0.1
+   Compiling time-core v0.1.9
+   Compiling simdutf8 v0.1.5
+   Compiling tokio-websockets v0.13.4
+   Compiling time v0.3.55
+   Compiling serde_with v3.25.0
+   Compiling derive_more v2.1.1
+   Compiling rgb v0.8.53
+   Compiling cast-bootstrap v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-bootstrap)
+   Compiling cast-hardware v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-hardware)
+   Compiling obws v0.15.0
+   Compiling cast-audio v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-audio)
+   Compiling habiff-cast-desktop v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/apps/desktop/src-tauri)
+   Compiling cast-obs v1.0.0 (/buildkite/builds/sqda4sue8f21s-1/vyva/habiff-cast/crates/cast-obs)
+warning: value assigned to `last_error` is never read
+   --> crates/cast-obs/src/controller.rs:275:30
+    |
+275 |         let mut last_error = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+283 |                     last_error = err.0;
+    |                     ---------- `last_error` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+warning: `cast-obs` (lib test) generated 1 warning (1 duplicate)
+warning: `cast-obs` (lib) generated 1 warning
+warning: unused import: `cast_schema::types::now_ms`
+  --> apps/desktop/src-tauri/src/runtime.rs:13:5
+   |
+13 | use cast_schema::types::now_ms;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+warning: function `default_midi_bindings` is never used
+   --> apps/desktop/src-tauri/src/runtime.rs:291:4
+    |
+291 | fn default_midi_bindings() -> Vec<cast_hardware::MidiBinding> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: `habiff-cast-desktop` (lib) generated 2 warnings (run `cargo fix --lib -p habiff-cast-desktop` to apply 1 suggestion)
+warning: `habiff-cast-desktop` (lib test) generated 2 warnings (2 duplicates)
+warning: unused dependency `tracing`
+  --> crates/cast-bootstrap/Cargo.toml:14:1
+   |
+14 | tracing = { workspace = true }
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tracing`
+warning: `cast-bootstrap` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 36.30s
+     Running unittests src/lib.rs (target/debug/build/cast-adapters/26d3bb4bc39a4013/out/cast_adapters-26d3bb4bc39a4013)
+running 22 tests
+test adapter::tests::backoff_doubles_and_caps ... ok(B
+test common::tests::player_parsing_clamps_boost ... ok(B
+test common::tests::side_parsing_accepts_aliases ... ok(B
+test cs2::tests::invalid_payload_is_rejected ... ok(B
+test cs2::tests::roster_lock_overrides_gsi_team_names ... ok(B
+test common::tests::phase_and_event_parsing ... ok(B
+test cs2::tests::warmup_live_and_gameover_flow ... ok(B
+test cs2::tests::twelve_twelve_enters_overtime_count_up ... ok(B
+test lol::tests::game_end_ends_match ... ok(B
+test lol::tests::parses_scores_players_clock_and_clutch_events ... ok(B
+test manual::tests::commands_deserialize_from_fixture_shape ... ok(B
+test manual::tests::overtime_goal_ends_match ... ok(B
+test manual::tests::setting_clock_to_zero_triggers_fsm_not_stuck_clock ... ok(B
+test sos::tests::goal_in_overtime_ends_match_and_emits_events ... ok(B
+test manual::tests::start_pause_resume_and_adjust_clock ... ok(B
+test sos::tests::roster_lock_is_applied_on_construction ... ok(B
+test sos::tests::roster_lock_replaces_dirty_lobby_names_mid_match ... ok(B
+test sos::tests::statfeed_goal_increments_score_once ... ok(B
+test webhook::tests::overtime_goal_and_match_end ... ok(B
+test webhook::tests::rejects_other_match_and_bad_payloads ... ok(B
+test webhook::tests::update_merges_scores_players_and_events ... ok(B
+test webhook::tests::loopback_http_receiver_acknowledges_and_emits_updates ... ok(B
+test result: ok(B. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src/bin/cast-fleet-sim.rs (target/debug/build/cast-adapters/88efe419a03f2bdd/out/cast_fleet_sim-88efe419a03f2bdd)
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/chaos_ot_torture.rs (target/debug/build/cast-adapters/2605e3e5f3356b8f/out/chaos_ot_torture-2605e3e5f3356b8f)
+running 1 test
+test overtime_fsm_torture_mid_ot_disconnect_reconnect_and_ot_goal ... ok(B
+test result: ok(B. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cs2_gsi_http.rs (target/debug/build/cast-adapters/8b97738f935e3cb7/out/cs2_gsi_http-8b97738f935e3cb7)
+running 1 test
+test cs2_gsi_http_receiver_accepts_fixture_payloads ... ok(B
+test result: ok(B. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/lol_manual_webhook.rs (target/debug/build/cast-adapters/756a191ab917e473/out/lol_manual_webhook-756a191ab917e473)
+running 3 tests
+test manual_fixture_command_sequence ... ok(B
+test lol_fixture_replay_to_game_end ... ok(B
+test webhook_fixture_update_sequence_reaches_overtime_winner ... ok(B
+test result: ok(B. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/rl_ot_fixture.rs (target/debug/build/cast-adapters/2e6f11b432288e73/out/rl_ot_fixture-2e6f11b432288e73)
+running 1 test
+test full_overtime_match_replays_with_roster_lock_and_heat ... ok(B
+test result: ok(B. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/sos_websocket_live_test.rs (target/debug/build/cast-adapters/4a87f0fef84c50a6/out/sos_websocket_live_test-4a87f0fef84c50a6)
+running 1 test
+test sos_adapter_connects_to_live_websocket_and_streams_state ... ok(B
+test result: ok(B. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+     Running tests/stale_heartbeat.rs (target/debug/build/cast-adapters/d697a0063e199a2c/out/stale_heartbeat-d697a0063e199a2c)
+running 2 tests
+test stale_heartbeat_after_three_seconds_preserves_score_and_unlocks_manual ... ok(B
+test webhook_adapter_goes_degraded_too ... ok(B
+test result: ok(B. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/build/cast-audio/4f69239750767b12/out/cast_audio-4f69239750767b12)
+running 15 tests
+test engine::tests::default_backend_plays_and_stops ... ok(B
+test engine::tests::device_selection_and_unknown_device ... ok(B
+test engine::tests::ducking_reduces_gain_and_restores ... ok(B
+test engine::tests::effective_gain_multiplies_and_clamps ... ok(B
+test engine::tests::load_bank_from_db_reads_rows ... ok(B
+test engine::tests::load_bank_validates_sorts_and_keeps_old_bank_on_error ... ok(B
+test engine::tests::master_volume_clamps_to_unit_range ... ok(B
+test engine::tests::pad_validation_rejects_bad_values ... ok(B
+test engine::tests::stop_all_delegates_to_backend ... ok(B
+test engine::tests::supported_audio_formats ... ok(B
+test engine::tests::trigger_records_receipt_with_effective_gain ... ok(B
+test engine::tests::unknown_pad_returns_error ... ok(B
+test threaded::tests::test_threaded_backend_does_not_deadlock_on_drop ... ok(B
+test threaded::tests::threaded_backend_plays_stops_and_lists_devices ... ignored, requires a physical audio output device and sfx/test.wav; live audio is unverified(B
+test threaded::tests::threaded_simulated_backend_runs_commands_without_a_device_file ... ok(B
+test result: ok(B. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/build/cast-bootstrap/48d8511c8c1da786/out/cast_bootstrap-48d8511c8c1da786)
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/doctor_tests.rs (target/debug/build/cast-bootstrap/0db58021782e6a1a/out/doctor_tests-0db58021782e6a1a)
+running 9 tests
+test doctor_on_non_windows_warns_instead_of_failing ... ok(B
+test bakkesmod_plugin_detection ... ok(B
+test doctor_reports_blocking_failures_on_windows_with_missing_dependencies ... ok(B
+test doctor_passes_with_fake_windows_rig ... ok(B
+test nvenc_encoder_detection_parses_ffmpeg_output ... ok(B
+test obs_install_version_checks ... ok(B
+test port_checks_detect_busy_ports ... ok(B
+test version_helpers ... ok(B
+test sidecar_checksum_check_detects_match_and_tamper ... ok(B
+test result: ok(B. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/sidecar_tests.rs (target/debug/build/cast-bootstrap/762e92f81a6a050b/out/sidecar_tests-762e92f81a6a050b)
+running 11 tests
+test black_frame_detector_flags_sustained_black ... ok(B
+test mediamtx_config_renders_all_observer_paths ... ok(B
+test restart_backoff_is_capped ... ok(B
+test sha256_helpers ... ok(B
+test restart_failed_skips_healthy_and_never_started_sidecars ... ok(B
+test sidecar_health_check_uses_tcp_port ... ok(B
+test sidecar_spec_builders ... ok(B
+test sidecar_supervisor_leaves_zero_orphans ... ok(B
+test sidecar_checksum_verification_blocks_tampered_binaries ... ok(B
+test unknown_sidecar_start_is_not_found ... ok(B
+test supervisor_detects_exited_child_and_restarts_with_backoff ... ok(B
+test result: ok(B. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+     Running unittests src/lib.rs (target/debug/build/cast-hardware/ae31fd166b88b73c/out/cast_hardware-ae31fd166b88b73c)
+running 20 tests
+test companion::tests::parses_ping_and_flat_commands ... ok(B
+test companion::tests::parses_tagged_action_objects ... ok(B
+test companion::tests::rejects_malformed_and_unknown_commands ... ok(B
+test companion::tests::state_message_serializes_flat_fields ... ok(B
+test deck::tests::simulated_deck_records_painted_keys ... ok(B
+test deck::tests::simulated_deck_rejects_empty_paint ... ok(B
+test midi::tests::bindings_round_trip_through_json ... ok(B
+test midi::tests::ignores_short_system_and_unsupported_messages ... ok(B
+test midi::tests::mapper_maps_note_and_cc_bindings ... ok(B
+test midi::tests::mapper_respects_channel_and_unbound_controls ... ok(B
+test midi::tests::parses_note_on_off_and_control_change ... ok(B
+test tally::tests::debouncer_blocks_double_cuts_per_key ... ok(B
+test tally::tests::flash_cycle_is_500ms ... ok(B
+test tally::tests::function_keys_and_match_key_actions ... ok(B
+test tally::tests::hardware_action_json_is_tagged ... ok(B
+test tally::tests::heat_above_80_flashes_amber_only_when_idle ... ok(B
+test tally::tests::labels_default_when_missing_or_blank ... ok(B
+test tally::tests::match_count_caps_at_twelve_slots ... ok(B
+test tally::tests::program_and_preview_tallies ... ok(B
+test tally::tests::program_tally_wins_over_preview_and_heat ... ok(B
+test result: ok(B. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/companion_ws.rs (target/debug/build/cast-hardware/a02bcee54f364507/out/companion_ws-a02bcee54f364507)
+running 2 tests
+test companion_reports_bad_messages_and_survives_client_disconnect ... ok(B
+test companion_greets_sends_commands_and_broadcasts_state ... ok(B
+test result: ok(B. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running unittests src/lib.rs (target/debug/build/cast-obs/518602ffb1328c90/out/cast_obs-518602ffb1328c90)
+running 23 tests
+test tests::config_debug_redacts_password ... ok(B
+test tests::config_defaults_panic_transition_to_cut ... ok(B
+test tests::clear_panic_restores_previous_scene_and_unmutes_sources ... ok(B
+test tests::connect_enforces_studio_mode_and_discovers_inventory ... ok(B
+test tests::connect_gives_up_after_max_attempts ... ok(B
+test tests::discover_returns_inventory_and_can_be_called_twice ... ok(B
+test tests::connect_recovers_after_two_failures_with_backoff ... ok(B
+test tests::enforces_studio_mode_before_preview ... ok(B
+test tests::global_audio_guard_rejects_missing_global_input_without_cut ... ok(B
+test tests::global_audio_guard_check_passes_on_default_rig_and_fails_if_muted ... ok(B
+test tests::global_audio_guard_rejects_overlap_between_volatile_and_global ... ok(B
+test tests::panic_does_not_overwrite_previous_scene_when_already_active ... ok(B
+test tests::panic_standby_cuts_mutes_captures_and_keeps_global_audio_live ... ok(B
+test tests::preview_scene_never_changes_program ... ok(B
+test tests::panic_uses_hard_cut_transition_before_cutting_program ... ok(B
+test tests::reconnect_backoff_is_exponential_and_capped ... ok(B
+test tests::replay_buffer_save_records_tag_metadata ... ok(B
+test tests::take_macro_executes_atomic_steps_in_order ... ok(B
+test tests::take_precheck_missing_observer_source_leaves_no_mutations ... ok(B
+test tests::take_precheck_missing_scene_leaves_no_mutations ... ok(B
+test tests::take_waits_for_obs_preview_confirmation_before_trigger ... ok(B
+test tests::telemetry_trigger_is_rejected_without_any_transport_mutation ... ok(B
+test tests::reconnect_after_network_drop_within_3s ... ok(B
+test result: ok(B. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+     Running unittests src/lib.rs (target/debug/build/cast-schema/be2a3a100fb284e2/out/cast_schema-be2a3a100fb284e2)
+running 51 tests
+test clock::tests::backwards_timestamps_do_not_add_time ... ok(B
+test clock::tests::intermission_then_next_game_restarts_clock ... ok(B
+test clock::tests::manual_override_sets_phase_and_clock ... ok(B
+test clock::tests::manual_regulation_override_never_sticks_at_zero ... ok(B
+test clock::tests::overtime_goal_ends_match_with_winner ... ok(B
+test clock::tests::pause_and_resume_preserve_overtime ... ok(B
+test clock::tests::pause_and_resume_preserve_regulation_clock ... ok(B
+test clock::tests::pause_is_ignored_in_pre_match_and_post_match ... ok(B
+test clock::tests::regulation_counts_down_deterministically ... ok(B
+test clock::tests::regulation_goal_does_not_change_phase ... ok(B
+test clock::tests::regulation_never_stays_at_zero_after_tick ... ok(B
+test clock::tests::zero_tie_enters_overtime_count_up ... ok(B
+test clock::tests::zero_with_lead_ends_match ... ok(B
+test clock::tests::state_round_trips_through_json ... ok(B
+test db::tests::match_round_trip_preserves_clock_and_roster ... ok(B
+test db::tests::event_history_round_trip_in_order ... ok(B
+test db::tests::roster_lock_round_trip ... ok(B
+test db::tests::team_round_trip_and_validation ... ok(B
+test db::tests::profile_export_import_round_trip ... ok(B
+test events::tests::bus_delivers_events_to_subscribers ... ok(B
+test events::tests::event_builder_sets_replay_tags ... ok(B
+test heat::tests::blowout_early_is_low ... ok(B
+test heat::tests::close_late_regulation_is_high ... ok(B
+test heat::tests::one_goal_second_half_is_medium ... ok(B
+test heat::tests::overtime_score_uses_goal_side_helper ... ok(B
+test heat::tests::paused_overtime_keeps_heat_context ... ok(B
+test heat::tests::pre_match_and_post_match_are_cold ... ok(B
+test db::tests::vdo_rooms_clips_and_pads_round_trip ... ok(B
+test heat::tests::series_match_point_adds_pressure ... ok(B
+test heat::tests::tied_overtime_is_high_and_capped ... ok(B
+test license::tests::malformed_and_unsupported_tokens_are_rejected ... ok(B
+test license::tests::rust_reference_vector_matches_billing_fixture ... ok(B
+test license::tests::tampered_payload_is_rejected ... ok(B
+test license::tests::tampered_signature_is_rejected ... ok(B
+test license::tests::tier_limits_match_pricing_plan ... ok(B
+test license::tests::tier_round_trips_through_strings ... ok(B
+test license::tests::valid_token_verifies ... ok(B
+test license::tests::offline_grace_window_is_fourteen_days ... ok(B
+test license::tests::wrong_key_is_rejected ... ok(B
+test roster::tests::apply_overrides_identity_and_preserves_live_score ... ok(B
+test roster::tests::apply_rejects_invalid_manifest_without_mutating ... ok(B
+test roster::tests::official_helpers_and_validation ... ok(B
+test schema_tests::clock_phase_uses_blueprint_names ... ok(B
+test types::tests::game_kind_parsing ... ok(B
+test types::tests::roster_lock_overrides_raw_lobby_names ... ok(B
+test types::tests::roster_lock_validation ... ok(B
+test types::tests::score_helpers_work ... ok(B
+test schema_tests::canonical_schema_contains_all_roots ... ok(B
+test types::tests::stale_heartbeat_preserves_score_and_unlocks_manual ... ok(B
+test types::tests::team_validation_rejects_bad_values ... ok(B
+test types::tests::wins_needed_for_series_formats ... ok(B
+test result: ok(B. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/lib.rs (target/debug/build/cast-server/d5fefa24ac50d587/out/cast_server-d5fefa24ac50d587)
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (target/debug/build/cast-server/af6239090d07b2d2/out/cast_server-af6239090d07b2d2)
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/server_tests.rs (target/debug/build/cast-server/5cb6c0a7cf37da6d/out/server_tests-5cb6c0a7cf37da6d)
+running 9 tests
+test hub_orders_matches_by_heat_score ... ok(B
+test overlay_dir_override_serves_custom_html_with_embedded_fallback ... ok(B
+test health_and_snapshot_expose_demo_matches_by_heat ... ok(B
+test overlay_pages_assets_and_touch_page_are_served ... ok(B
+test touch_auth_locks_out_after_five_failures ... ok(B
+test unknown_overlay_and_asset_return_404_and_index_lists_routes ... ok(B
+test ws_overlay_sends_sync_then_broadcast_updates_and_pong ... ok(B
+test ws_touch_rejects_missing_credentials_and_accepts_pin_query ... ok(B
+test touch_auth_and_ws_touch_commands_are_delivered ... ok(B
+test result: ok(B. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/touch_bridge_tests.rs (target/debug/build/cast-server/4e35d60932cad594/out/touch_bridge_tests-4e35d60932cad594)
+running 1 test
+test touch_commands_drive_the_demo_overlay_hub ... ok(B
+test result: ok(B. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/build/habiff-cast-desktop/2044096a1f2b28a9/out/habiff_cast_desktop_lib-2044096a1f2b28a9)
+running 31 tests
+test commands::tests::advance_clock_ends_non_tied_regulation ... ok(B
+test commands::tests::advance_clock_ticks_regulation_and_starts_overtime ... ok(B
+test commands::tests::deck_layout_marks_program_and_preview_tallies ... ok(B
+test commands::tests::empty_token_keeps_community_tier ... ok(B
+test commands::tests::fix_dependency_applies_safe_fixes_and_reports ... ok(B
+test commands::tests::goal_updates_score_heat_and_event_log ... ok(B
+test commands::tests::hardware_actions_use_obs_for_take_panic_and_replay ... ok(B
+test commands::tests::initial_snapshot_has_demo_matches_and_community_license ... ok(B
+test commands::tests::adapter_ingestion_preserves_roster_lock_and_routes_health_by_embedded_id ... ok(B
+test commands::tests::license_status_falls_back_to_community_on_bad_token ... ok(B
+test commands::tests::load_preview_rejects_unknown_and_program ... ok(B
+test commands::tests::overtime_goal_ends_match ... ok(B
+test commands::tests::panic_standby_preserves_program_and_blocks_goals ... ok(B
+test commands::tests::preflight_runs_and_reports_checks ... ok(B
+test commands::tests::roster_lock_overrides_names_and_persists ... ok(B
+test commands::tests::roster_lock_rejects_unknown_match_and_invalid_manifest ... ok(B
+test commands::tests::license_status_accepts_valid_signed_token ... ok(B
+test commands::tests::simulate_overtime_toggles_phase_and_heat ... ok(B
+test commands::tests::soundboard_trigger_returns_receipt_and_unknown_pad_fails ... ok(B
+test commands::tests::tag_replay_adds_queue_item_and_db_record ... ok(B
+test commands::tests::take_requires_preview_not_already_program ... ok(B
+test commands::tests::take_swaps_preview_and_program_and_emits_event ... ok(B
+test commands::tests::team_creation_validates_and_lists ... ok(B
+test commands::tests::vdo_room_generates_pin_and_role_links ... ok(B
+test obs_bridge::tests::config_defaults_target_local_obs_with_short_retry ... ok(B
+test obs_bridge::tests::mock_bridge_can_fail_once_without_recording_a_call ... ok(B
+test obs_bridge::tests::mock_bridge_records_all_operations ... ok(B
+test obs_bridge::tests::observer_source_defaults_to_single_rig_source ... ok(B
+test obs_bridge::tests::scene_mapping_uses_match_number ... ok(B
+test obs_bridge::tests::srt_url_gets_ingest_port_only_when_missing ... ok(B
+test commands::tests::state_persists_to_sqlite_file ... ok(B
+test result: ok(B. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/main.rs (target/debug/build/habiff-cast-desktop/072d2374a4efea6c/out/habiff_cast_desktop-072d2374a4efea6c)
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/live_obs_tests.rs (target/debug/build/habiff-cast-desktop/fb534235bb8964cb/out/live_obs_tests-fb534235bb8964cb)
+running 3 tests
+test live_obs_director_take_panic_replay_roundtrip ... ok(B
+test live_obs_missing_scene_take_and_panic_fail_closed ... ok(B
+test live_obs_offline_fails_closed_when_obs_is_unreachable ... ok(B
+test result: ok(B. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/obs_bridge_tests.rs (target/debug/build/habiff-cast-desktop/2638d57c82274a2c/out/obs_bridge_tests-2638d57c82274a2c)
+running 8 tests
+test obs_helpers_map_scene_and_srt_feed ... ok(B
+test panic_drives_intermission_cut_and_clear_restores_obs ... ok(B
+test panic_clear_keeps_standby_when_obs_goes_down ... ok(B
+test take_drives_cast_obs_stinger_macro_through_bridge ... ok(B
+test take_fails_closed_when_obs_rejects_the_macro ... ok(B
+test panic_fails_closed_when_obs_is_unreachable ... ok(B
+test touch_take_and_panic_drive_the_obs_bridge ... ok(B
+test timed_out_obs_take_fails_closed_and_keeps_program ... ok(B
+test result: ok(B. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/obs_command_tests.rs (target/debug/build/habiff-cast-desktop/af5710f6899bda5b/out/obs_command_tests-af5710f6899bda5b)
+running 8 tests
+test mock_obs_bridge_contract_is_used_by_command_core ... ok(B
+test obs_panic_failure_fails_closed_both_ways ... ok(B
+test panic_command_path_cuts_obs_and_restores_it ... ok(B
+test obs_take_failure_fails_closed_and_keeps_program ... ok(B
+test replay_command_path_saves_obs_replay_buffer ... ok(B
+test replay_tag_keeps_local_clip_when_obs_fails ... ok(B
+test take_command_path_fires_obs_stinger_macro ... ok(B
+test touch_take_and_panic_also_drive_obs ... ok(B
+test result: ok(B. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/overlay_bridge_tests.rs (target/debug/build/habiff-cast-desktop/931261c2ec70086b/out/overlay_bridge_tests-931261c2ec70086b)
+running 2 tests
+test apply_touch_controls_director_state_and_overlay_hub ... ok(B
+test overlay_bridge_serves_hub_and_applies_touch_commands ... ok(B
+test result: ok(B. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   Doc-tests cast_adapters
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_audio
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_bootstrap
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_hardware
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_obs
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_schema
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cast_server
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests habiff_cast_desktop_lib
+running 0 tests
+test result: ok(B. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=]0;== pnpm-typecheck ==
+Scope: 2 of 3 workspace projects
+apps/desktop typecheck$ tsc --noEmit
+apps/overlays typecheck$ node --check assets/overlay.js && node scripts/validate.mjs
+apps/overlays typecheck: OVERLAY_VALIDATE_OK (4 overlays, local-only assets, transparent 1920x1080 stage)
+apps/overlays typecheck: Done
+apps/desktop typecheck: Done
+=]0;== pnpm-build ==
+Scope: 2 of 3 workspace projects
+apps/desktop build$ tsc --noEmit && vite build
+apps/overlays build$ node scripts/build.mjs
+apps/overlays build:   dist/assets/overlay.css
+apps/overlays build:   dist/assets/overlay.js
+apps/overlays build:   dist/overlay/intermission.html
+apps/overlays build:   dist/overlay/lower-third.html
+apps/overlays build:   dist/overlay/scorebug.html
+apps/overlays build:   dist/overlay/ticker.html
+apps/overlays build: OVERLAY_BUILD_OK 6 files, 39.2 KB -> dist/
+apps/overlays build: Done
+apps/desktop build: vite v8.4.5 building client environment for production...
+apps/desktop build: transforming...
+apps/desktop build: ✓ 35 modules transformed.
+apps/desktop build: rendering chunks...
+apps/desktop build: computing gzip size...
+apps/desktop build: dist/index.html                   0.80 kB │ gzip:  0.43 kB
+apps/desktop build: dist/assets/index-CVc8eQHB.css   38.77 kB │ gzip:  7.37 kB
+apps/desktop build: dist/assets/index-DSzG-EEP.js   296.21 kB │ gzip: 88.58 kB
+apps/desktop build: ✓ built in 161ms
+apps/desktop build: Done
+=]0;== overlays-validate ==
+OVERLAY_VALIDATE_OK (4 overlays, local-only assets, transparent 1920x1080 stage)
+=]0;== overlays-build ==
+  dist/assets/overlay.css
+  dist/assets/overlay.js
+  dist/overlay/intermission.html
+  dist/overlay/lower-third.html
+  dist/overlay/scorebug.html
+  dist/overlay/ticker.html
+OVERLAY_BUILD_OK 6 files, 39.2 KB -> dist/
+=]0;
+Step                 Status Seconds
+----                 ------ -------
+license-check        PASS      0.10
+cargo-test-workspace PASS     40.80
+pnpm-typecheck       PASS      1.50
+pnpm-build           PASS      1.80
+overlays-validate    PASS      0.00
+overlays-build       PASS      0.00
+VERIFY_ALL_OK
+~~~ Running agent pre-exit hook]7501;state=done:id=command:app=buildkite-agent\]7501;state=working:id=hook/agent/pre-exit:app=buildkite-agent:msg=UnVubmluZyBhZ2VudCBwcmUtZXhpdCBob29r\
+$ /buildkite/agent/hooks/pre-exit
+No cache paths specified. Skipping cache mounting.
+]7501;state=done:id=hook/agent/pre-exit:app=buildkite-agent\]7501;state=clear:id=hook/agent/environment:app=buildkite-agent\]7501;state=clear:id=hook/agent/pre-checkout:app=buildkite-agent\]7501;state=clear:id=checkout:app=buildkite-agent\]7501;state=clear:id=hook/agent/pre-command:app=buildkite-agent\]7501;state=clear:id=hook/agent/pre-exit:app=buildkite-agent\

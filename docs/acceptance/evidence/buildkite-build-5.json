@@ -1,0 +1,45 @@
+{
+  "receipt_note": "Trimmed Buildkite receipt. Raw pipeline/provider config and webhook URLs are intentionally excluded.",
+  "pipeline_slug": "habiff-cast",
+  "pipeline_id": "01a2b7fe-5327-4f7f-b6c9-8e3bac1e4d1e",
+  "number": 5,
+  "state": "passed",
+  "branch": "continuation/broadcast-acceptance-20261228",
+  "commit": "a4591df104f154ba31438471e822ce78254fe4d0",
+  "message": "Harden OBS live path and overlays; add browser acceptance and status ledgers\n\n- OBS: keep OBS >= 28 compatibility, add raw v5 read fallback for OBS 30,\n  confirm preview staging before stinger TAKE, fix replay buffer start/save\n  and PANIC cut path; add live OBS test lane (verified on OBS 30.0.2 and 32.2.0)\n- Tauri: audio cue, persistent SQLite wiring, touch pad and MIDI map fixes\n- Overlays/touch/UI: snapshot validation, XSS-safe rendering, empty-state\n  clearing, mobile overflow and focus-visible fixes\n- Add Playwright browser E2E (21 checks) and acceptance kit docs/scripts\n- Add PROJECT-STATUS.md, acceptance ledger, curated evidence with SHA-256",
+  "web_url": "https://buildkite.com/vyva/habiff-cast/builds/5",
+  "created_at": "2026-12-28T13:55:06.786Z",
+  "finished_at": "2026-12-28T14:08:30.523Z",
+  "jobs": [
+    {
+      "id": "01a2bcee-f5fd-4ace-9784-eb15675f6a34",
+      "state": "passed",
+      "name": ":pipeline: Upload pipeline",
+      "web_url": "https://buildkite.com/vyva/habiff-cast/builds/5#01a2bcee-f5fd-4ace-9784-eb15675f6a34",
+      "started_at": "2026-12-28T13:55:12.796Z",
+      "finished_at": "2026-12-28T13:55:14.824Z",
+      "agent_name": "qa4n01ibp4sge-1",
+      "exit_status": 0
+    },
+    {
+      "id": "01a2bcef-10d1-4f80-906c-4ec5292bfabc",
+      "state": "passed",
+      "name": ":linux: Public core verify (Ubuntu hosted)",
+      "web_url": "https://buildkite.com/vyva/habiff-cast/builds/5#01a2bcef-10d1-4f80-906c-4ec5292bfabc",
+      "started_at": "2026-12-28T13:55:20.749Z",
+      "finished_at": "2026-12-28T13:56:22.433Z",
+      "agent_name": "sqda4sue8f21s-1",
+      "exit_status": 0
+    },
+    {
+      "id": "01a2bcef-10f4-4558-aea3-cef69d1ea180",
+      "state": "passed",
+      "name": ":windows: Windows Tauri shell MSVC compile check (cross-compile)",
+      "web_url": "https://buildkite.com/vyva/habiff-cast/builds/5#01a2bcef-10f4-4558-aea3-cef69d1ea180",
+      "started_at": "2026-12-28T13:55:21.355Z",
+      "finished_at": "2026-12-28T14:08:30.357Z",
+      "agent_name": "svcr838i43ld6-1",
+      "exit_status": 0
+    }
+  ]
+}

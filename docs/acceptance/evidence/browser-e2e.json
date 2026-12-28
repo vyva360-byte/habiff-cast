@@ -1,6 +1,6 @@
 {
   "kind": "browser_e2e_synthetic_local",
-  "started_at": "2026-12-28T13:49:55.251Z",
+  "started_at": "2026-12-28T14:13:21.146Z",
   "server_bin": "/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/target/debug/cast-server",
   "ui_dir": "/workspace/chats/bb56ffa48b0352a42da3bc81/habiff-cast/apps/desktop/dist",
   "checks": [
@@ -57,7 +57,7 @@
     {
       "name": "touch_replay_and_sfx_ack",
       "ok": true,
-      "detail": "ACK ReplayTag + event=replay_tagged; ACK Sfx (standalone server has no audio bus)"
+      "detail": "ACK replay_tag + event=replay_tagged; ACK sfx (standalone server has no audio bus)"
     },
     {
       "name": "malformed_snapshot_rejected_safely",

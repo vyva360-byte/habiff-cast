@@ -88,7 +88,10 @@
       "evidence": [
         "docs/acceptance/evidence/live-obs-32.2.0.log",
         "docs/acceptance/evidence/obs-lab-environment.md"
-      ]
+      ],
+      "live_obs_tests_executed": 2,
+      "offline_test_skipped_in_live_run": 1,
+      "test_binary_reported_passed": 3
     },
     "live_obs_30_0_2": {
       "obs": "30.0.2",
@@ -106,7 +109,10 @@
       },
       "evidence": [
         "docs/acceptance/evidence/live-obs-30.0.2.log"
-      ]
+      ],
+      "live_obs_tests_executed": 2,
+      "offline_test_skipped_in_live_run": 1,
+      "test_binary_reported_passed": 3
     },
     "live_obs_offline": {
       "tests_passed": 1,
@@ -126,7 +132,8 @@
         "docs/acceptance/evidence/browser-e2e.json",
         "docs/acceptance/evidence/browser-e2e-run.log"
       ],
-      "note": "Synthetic local data. Not OBS browser source, not native Windows, not physical hardware."
+      "note": "Synthetic local data. Not OBS browser source, not native Windows, not physical hardware.",
+      "generator": "scripts/generate-ui-fixture.mjs regenerates scripts/fixtures/ui-snapshot.json from LocalEngine"
     },
     "chaos_full": {
       "command": "scripts/chaos-qa.ps1 -Full",
@@ -145,6 +152,55 @@
         "docs/acceptance/evidence/chaos-full.log",
         "docs/acceptance/evidence/chaos-qa-20261228-121908.json",
         "docs/acceptance/evidence/chaos-qa-20261228-121908.md"
+      ],
+      "baseline_commit": "a522f01fcda56ebeae86abe15e29a6baf0baadf7",
+      "note": "Recorded by the harness against baseline main a522f01 before the candidate changes. Telemetry code did not change in the candidate, but this is a baseline receipt, not a re-run at candidate head."
+    },
+    "buildkite_public_build_5": {
+      "pipeline_slug": "habiff-cast",
+      "pipeline_id": "01a2b7fe-5327-4f7f-b6c9-8e3bac1e4d1e",
+      "build_number": 5,
+      "state": "passed",
+      "branch": "continuation/broadcast-acceptance-20261228",
+      "commit": "a4591df104f154ba31438471e822ce78254fe4d0",
+      "finished_at": "2026-12-28T14:08:30.523Z",
+      "jobs": [
+        {
+          "id": "01a2bcee-f5fd-4ace-9784-eb15675f6a34",
+          "name": ":pipeline: Upload pipeline",
+          "state": "passed",
+          "agent": "qa4n01ibp4sge-1"
+        },
+        {
+          "id": "01a2bcef-10d1-4f80-906c-4ec5292bfabc",
+          "name": ":linux: Public core verify (Ubuntu hosted)",
+          "state": "passed",
+          "agent": "sqda4sue8f21s-1"
+        },
+        {
+          "id": "01a2bcef-10f4-4558-aea3-cef69d1ea180",
+          "name": ":windows: Windows Tauri shell MSVC compile check (cross-compile)",
+          "state": "passed",
+          "agent": "svcr838i43ld6-1"
+        }
+      ],
+      "evidence": [
+        "docs/acceptance/evidence/buildkite-build-5.json",
+        "docs/acceptance/evidence/buildkite-build-5-linux.log",
+        "docs/acceptance/evidence/buildkite-build-5-windows-cross.log"
+      ],
+      "note": "Linux job ended VERIFY_ALL_OK; Windows cross-check ended WINDOWS_CROSS_CHECK_OK (cargo xwin check + test --no-run; compile/link only, not Windows runtime)."
+    },
+    "buildkite_pro_build_2": {
+      "pipeline_slug": "habiff-cast-pro",
+      "build_number": 2,
+      "state": "passed",
+      "commit": "9869e24bb17ac723f011b4b23e691e1f40ea1b89",
+      "public_sibling_commit": "a4591df104f154ba31438471e822ce78254fe4d0",
+      "trigger": "Buildkite API POST /builds (push does not auto-trigger this pipeline)",
+      "evidence": [
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-2.json",
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-2-passed.log"
       ]
     }
   },
@@ -185,7 +241,7 @@
         "docs/acceptance/evidence/SHA256SUMS.txt",
         "docs/acceptance/CANDIDATE-RECEIPT.md"
       ],
-      "next_action": "Update receipt after Buildkite run on pushed branch."
+      "next_action": "None. Receipt committed with candidate; SHA256SUMS verified."
     },
     {
       "id": "P1-01",
@@ -221,7 +277,7 @@
     {
       "id": "P1-03",
       "phase": "P1",
-      "requirement": "OBS WebSocket v5 bridge with OBS >= 28 compatibility, readback confirmation, bounded reconnect/timeouts, offline fail-closed",
+      "requirement": "OBS WebSocket v5 bridge with version handling (live-tested on OBS 30.0.2 and 32.2.0), readback confirmation, bounded reconnect/timeouts, offline fail-closed",
       "status": "runtime_verified",
       "owner": "principal",
       "evidence": [
@@ -232,12 +288,12 @@
         "crates/cast-obs/src/lib.rs"
       ],
       "checks": [
-        "Real OBS 30.0.2 + obs-websocket 5.3.4: 3/3 live tests passed",
-        "Real OBS 32.2.0 + obs-websocket 5.7.4: 3/3 live tests passed",
-        "OBS stopped: LIVE_OBS_OFFLINE_OK elapsed_take_ms=305"
+        "Real OBS 30.0.2 + obs-websocket 5.3.4: 2 live tests executed + 1 offline test skipped in live run (binary reported 3 passed)",
+        "Real OBS 32.2.0 + obs-websocket 5.7.4: 2 live tests executed + 1 offline test skipped in live run (binary reported 3 passed)",
+        "OBS stopped separate run: LIVE_OBS_OFFLINE_OK elapsed_take_ms=305"
       ],
       "next_action": "None for Linux lab. Repeat on Windows OBS with the acceptance kit.",
-      "notes": "Lab OBS ran on Xvfb with synthetic scenes/media; no live channel."
+      "notes": "Live-tested only on OBS 30.0.2 + obs-websocket 5.3.4 and OBS 32.2.0 + obs-websocket 5.7.4. OBS 28/29 were not live-tested; raw v5 read fallback and the version-gate bypass are designed for older OBS, but that is implementation/fixture coverage only. The live test binary reports 3 passed because the offline test returns ok after SKIP; only 2 tests ran against OBS. Offline fail-closed ran separately with OBS stopped."
     },
     {
       "id": "P1-04",
@@ -363,9 +419,9 @@
       "notes": "Protocol/mapping logic is covered by unit tests with mocks; no physical hardware in the cloud VM."
     },
     {
-      "id": "P1-12",
+      "id": "P1-12a",
       "phase": "P1",
-      "requirement": "Overlay correctness in a real browser: all 4 overlays, score/ticker updates, escaping, reconnection, idempotent updates, state recovery, validation, malformed messages, network failure, touch-to-Program, visual responsiveness, accessible focus, keyboard controls, OBS badge states",
+      "requirement": "Overlay rendering in a real browser: all 4 overlays, live score/ticker updates, bounds at 1920x1080",
       "status": "runtime_verified",
       "owner": "principal",
       "evidence": [
@@ -374,14 +430,92 @@
         "scripts/e2e-browser-acceptance.mjs"
       ],
       "checks": [
-        "21/21 Playwright checks PASS, 0 page errors",
-        "Real cast-server binary with PIN auth and touch WebSocket",
-        "Server stop/restart: overlays keep last state during outage, reconnect and adopt fresh snapshot",
-        "Mobile 390x844 touch layout, 1024x768 Director layout: no horizontal overflow",
-        "Keyboard focus ring: 2 px outline on touch and Director controls"
+        "overlay_initial_scorebug, overlay_initial_ticker, overlay_initial_intermission, overlay_initial_lower_third: PASS, 0 page errors"
       ],
       "next_action": "Verify as OBS browser sources inside native OBS on the Windows runner.",
-      "notes": "Chromium used Linux fonts from a local fontconfig file in the VM; visual pixel review of every screen was not done."
+      "notes": "Chromium used Linux fonts from a local fontconfig file in the VM. This is not an OBS browser-source run; pixel review of every screen was not done."
+    },
+    {
+      "id": "P1-12b",
+      "phase": "P1",
+      "requirement": "Overlay escaping/XSS, malformed snapshot validation, empty matches and missing team fields",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json",
+        "scripts/e2e-browser-acceptance.mjs"
+      ],
+      "checks": [
+        "overlay_escaping_no_injection, malformed_snapshot_rejected_safely, empty_matches_and_missing_team_fields: PASS",
+        "no injected script/img/svg; no page errors"
+      ],
+      "next_action": "Verify inside OBS browser source on native OBS."
+    },
+    {
+      "id": "P1-12c",
+      "phase": "P1",
+      "requirement": "Overlay reconnection, state recovery after outage, idempotent updates and duplicate goal events",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json",
+        "scripts/e2e-browser-acceptance.mjs"
+      ],
+      "checks": [
+        "overlay_reconnect_state_recovery: overlays keep last live state during server outage, reconnect, adopt fresh snapshot",
+        "idempotent_snapshot_and_duplicate_goal_event: DOM stable on identical snapshot; duplicate event does not hide goal banner"
+      ],
+      "next_action": "None for local server."
+    },
+    {
+      "id": "P1-12d",
+      "phase": "P1",
+      "requirement": "Touch control flow: PIN auth, touch-to-Program, lower third, PANIC, replay tag, SFX ack, unauthorized/malformed touch WebSocket",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json",
+        "crates/cast-server/static/touch.html"
+      ],
+      "checks": [
+        "Wrong PIN 401; correct PIN returns token; touch UI logs in with Enter key",
+        "preview m3 + Take updates Program and all overlays; lower third next/hide; PANIC hides overlays and restores; replay_tag event recorded; named ACKs",
+        "touch WS rejects missing token (401), invalid JSON error, ping/pong, unknown action error"
+      ],
+      "next_action": "Audible SFX and physical touch devices: run manual device acceptance.",
+      "notes": "Standalone cast-server has no audio bus, so SFX only ACKs; Tauri soundboard path is fixture-verified (P1-10)."
+    },
+    {
+      "id": "P1-12e",
+      "phase": "P1",
+      "requirement": "Accessibility and responsive sizing: focus-visible outlines, keyboard controls, mobile/desktop layouts",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json"
+      ],
+      "checks": [
+        "touch 390x844: no horizontal overflow; Tab from PIN focuses Connect with 2 px outline",
+        "Director 1440x900 and 1024x768: no horizontal overflow; Tab focuses button with 2 px outline; Enter/P/R shortcuts",
+        "touch page focus-visible 2 px"
+      ],
+      "next_action": "Manual screen-reader/physical device check if required."
+    },
+    {
+      "id": "P1-12f",
+      "phase": "P1",
+      "requirement": "OBS status badge states in Director UI: simulated, bridge, live, error, and error surfacing",
+      "status": "runtime_verified",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/evidence/browser-e2e.json"
+      ],
+      "checks": [
+        "Browser LocalEngine mode shows OBS SIMULATED + BROWSER PREVIEW",
+        "Tauri IPC mock: OBS BRIDGE -> OBS LIVE on TAKE -> OBS ERROR on failed TAKE with error text surfaced"
+      ],
+      "next_action": "Repeat in native Tauri shell (P1-02).",
+      "notes": "The Tauri IPC mock is synthetic; it verifies UI state logic, not native Tauri transport."
     },
     {
       "id": "P1-13",
@@ -455,11 +589,21 @@
       "id": "P3-02",
       "phase": "P3",
       "requirement": "Run Buildkite on the continuation branch and record job IDs, terminal states, head/tree, logs",
-      "status": "not_run",
+      "status": "complete",
       "owner": "principal",
-      "evidence": [],
-      "next_action": "Push continuation branch, wait for webhook build, fetch build JSON/logs to docs/acceptance/evidence/.",
-      "notes": "Pending at time of ledger write; updated in CANDIDATE-RECEIPT.md."
+      "evidence": [
+        "docs/acceptance/evidence/buildkite-build-5.json",
+        "docs/acceptance/evidence/buildkite-build-5-linux.log",
+        "docs/acceptance/evidence/buildkite-build-5-windows-cross.log",
+        "docs/acceptance/evidence/buildkite-build-5-upload.log"
+      ],
+      "next_action": "None. Final docs-only commit is pushed after this receipt; it carries no product code change.",
+      "notes": "Current-branch receipt. Windows cross-check remains compile/link only. Webhook auto-triggered this build.",
+      "checks": [
+        "Build #5 passed on branch continuation/broadcast-acceptance-20261228 at commit a4591df104f154ba31438471e822ce78254fe4d0 (finished 2026-12-28T14:08:30Z)",
+        "Linux job 01a2bcef-10d1-4f80-906c-4ec5292bfabc passed (VERIFY_ALL_OK); Windows cross-check job 01a2bcef-10f4-4558-aea3-cef69d1ea180 passed (WINDOWS_CROSS_CHECK_OK)",
+        "Upload job 01a2bcee-f5fd-4ace-9784-eb15675f6a34 passed"
+      ]
     },
     {
       "id": "P3-03",
@@ -503,13 +647,21 @@
       "id": "P3-06",
       "phase": "P3",
       "requirement": "Pro CI route without duplicate pipelines or billing-locked GHA reruns",
-      "status": "blocked",
-      "owner": "owner",
+      "status": "complete",
+      "owner": "principal",
       "evidence": [
-        "habiff-cast-pro/PROJECT-STATUS.md"
+        "habiff-cast-pro/PROJECT-STATUS.md",
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-2.json",
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-2-passed.log",
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-1-failed.log"
       ],
-      "next_action": "Provide an authorized Buildkite pipeline or private runner route for habiff-cast-pro; do not rerun GitHub Actions under billing lock.",
-      "notes": "Pro GHA runs are billing-locked startup_failure (8 runs, not rerun). No Pro Buildkite pipeline exists; none was created."
+      "checks": [
+        "Existing habiff-cast-pro Buildkite pipeline used; no duplicate created; webhook settings unchanged",
+        "Build #1 on 9869e24 failed on missing pnpm on the hosted agent; step configuration fixed to install pnpm@10.28.0 and clone matching public branch",
+        "Build #2 passed on 9869e24 with public sibling a4591df: license check, typecheck, 145 Vitest tests (theme-studio 26, billing-api 64, clip-pipeline 24, room-hub 31)"
+      ],
+      "next_action": "Optional: owner approves wider Buildkite steps for pro-plugin Rust/FFmpeg, workerd, and wrangler dry-runs if CI proof is required beyond local verify-pro.ps1.",
+      "notes": "Pro GitHub Actions runs remain billing-locked startup_failure (8 runs, not rerun). Buildkite lane does not include Rust/FFmpeg/workerd tests; those are local runtime/fixture evidence."
     },
     {
       "id": "P4-01",
@@ -580,11 +732,56 @@
       "id": "P5-04",
       "phase": "P5",
       "requirement": "Independent final auditor review of integrated candidate; resolve release-blocking findings",
-      "status": "not_run",
+      "status": "complete",
       "owner": "auditor",
-      "evidence": [],
-      "next_action": "Run the independent auditor after commit/push; record findings and resolutions in CANDIDATE-RECEIPT.md.",
-      "notes": "Pending at time of ledger write."
+      "evidence": [
+        "docs/acceptance/CANDIDATE-RECEIPT.md"
+      ],
+      "next_action": "None. One independent audit was allowed; fixes were applied and affected checks rerun without a second audit.",
+      "notes": "Independent auditor reproduced cast-obs 23/23, browser E2E 21/21, Pro plugin 30/30. Release-blocking findings (missing receipt, stale ledger labels, webhook URL in raw JSON evidence, local main refs, Pro CI trigger docs) were fixed. Design/quality suggestions (split E2E monolith, separate live-OBS lab helper, storage/soundboard layering, trim doc duplication, shorten Windows runbook) remain non-blocking follow-ups."
+    },
+    {
+      "id": "P0-04",
+      "phase": "P0",
+      "requirement": "Map one ledger row per requirement in the original habiff-cast-blueprint.html",
+      "status": "blocked",
+      "owner": "owner",
+      "evidence": [
+        "docs/acceptance/ledger.json blueprint_traceability"
+      ],
+      "next_action": "Provide the blueprint HTML file; then split/verify rows against its exact requirement list.",
+      "notes": "The blueprint HTML was not found in the workspace or repository. Current rows map the owner completion directive clauses, README contracts and prior receipts, with finer rows added for overlays and docs."
+    },
+    {
+      "id": "P5-05",
+      "phase": "P5",
+      "requirement": "Verify release download URLs, screenshots, setup/recovery instructions against actual built artifacts",
+      "status": "blocked",
+      "owner": "owner/NuLL",
+      "evidence": [
+        "PROJECT-STATUS.md"
+      ],
+      "next_action": "After native Windows build produces unsigned artifacts, run the acceptance kit on the same artifact and verify documentation links/screenshots against it.",
+      "notes": "No release artifact was produced or published this session; live marketing site/DNS/release were not changed."
+    },
+    {
+      "id": "P5-06",
+      "phase": "P5",
+      "requirement": "Evidence hygiene: redact Buildkite webhook/provider blobs from committed receipts, sync local main refs, regenerate UI fixture",
+      "status": "complete",
+      "owner": "principal",
+      "evidence": [
+        "docs/acceptance/CANDIDATE-RECEIPT.md",
+        "scripts/generate-ui-fixture.mjs",
+        "docs/acceptance/evidence/SHA256SUMS.txt"
+      ],
+      "checks": [
+        "Trimmed public builds #3/#4/#5 and Pro build #2 receipts contain no webhook URL, provider settings or pipeline configuration",
+        "No webhook URL token (/deliver/), webhook_url field or provider/config blob exists in committed evidence JSON/logs; prose in ledger/receipt mentions the field name only as a finding",
+        "Local main refs in both repos now equal origin/main; old refs kept as archive/local-main-pre-sync-20261228 (+ Pro tag backup/pro-local-main-pre-sync-20261228)",
+        "python json.tool validates ledgers and receipts; sha256sum -c passes"
+      ],
+      "next_action": "Owner should rotate the public Buildkite webhook URL because raw build JSON was committed in earlier branch commits a4591df (public) and b1d7aca (Pro); history was not rewritten."
     }
   ],
   "defects": [
@@ -742,6 +939,45 @@
         "habiff-cast-pro/docs/acceptance/evidence/pro-verify-continuation.log"
       ],
       "notes": "Tracked here for cross-repo traceability; full detail in Pro ledger."
+    },
+    {
+      "id": "D-013",
+      "title": "Existing habiff-cast-pro Buildkite step failed on hosted agent: pnpm not installed; hard-coded public main branch",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "fixture_verified",
+      "fix": "Dashboard step configuration now installs pnpm@10.28.0 when missing and clones the public sibling at ${BUILDKITE_BRANCH:-main}; mirrored in Pro .buildkite/pipeline.yml",
+      "evidence": [
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-1-failed.log",
+        "habiff-cast-pro/docs/acceptance/evidence/buildkite-pro-build-2-passed.log"
+      ]
+    },
+    {
+      "id": "D-014",
+      "title": "Raw Buildkite build JSON with pipeline provider settings and webhook URL was committed as evidence",
+      "severity": "high",
+      "status": "fixed",
+      "classification": "fixture_verified",
+      "fix": "Replaced with trimmed receipts (build metadata + job list only); webhook/provider/config blobs removed. History in earlier branch commits was not rewritten; owner should rotate the public webhook URL.",
+      "evidence": [
+        "docs/acceptance/evidence/buildkite-build-3.json",
+        "docs/acceptance/evidence/buildkite-build-4.json",
+        "docs/acceptance/evidence/buildkite-build-5.json",
+        "docs/acceptance/CANDIDATE-RECEIPT.md"
+      ]
+    },
+    {
+      "id": "D-015",
+      "title": "Evidence labels overstated scope after audit (chaos baseline commit, OBS 28/29 untested, 3-vs-2 live OBS tests)",
+      "severity": "medium",
+      "status": "fixed",
+      "classification": "fixture_verified",
+      "fix": "Labels and ledger corrected; chaos receipt marked baseline a522f01; OBS 28/29 marked not live-tested; live run counted as 2 live tests + 1 skipped offline test.",
+      "evidence": [
+        "PROJECT-STATUS.md",
+        "docs/acceptance/ledger.json",
+        "docs/acceptance/CANDIDATE-RECEIPT.md"
+      ]
     }
   ],
   "blockers": [
@@ -768,15 +1004,29 @@
     },
     {
       "id": "B-04",
-      "gate": "Live Cloudflare/Stripe provider verification and Pro CI",
+      "gate": "Live Cloudflare/Stripe provider verification and Pro release-workflow CI",
       "status": "blocked",
-      "evidence": "No production bindings/secrets used; Pro GHA billing-locked; no Pro Buildkite pipeline exists and none was created.",
-      "smallest_action": "Owner supplies an authorized isolated test deployment/pipeline and test credentials if live provider checks are required."
+      "evidence": "No production bindings/secrets used. Pro Buildkite build #2 passed a license/typecheck/Vitest lane on the existing pipeline, but Pro GitHub Actions remains billing-locked (startup_failure x8, not rerun) and the Buildkite lane does not cover pro-plugin Rust/FFmpeg or workerd tests.",
+      "smallest_action": "Owner supplies an authorized isolated test deployment and test credentials if live provider checks are required, and approves a wider Pro Buildkite step or restores GitHub Actions billing for release CI."
+    },
+    {
+      "id": "B-05",
+      "gate": "Buildkite webhook URL exposure in branch history",
+      "status": "blocked",
+      "evidence": "Raw build JSON committed in public commit a4591df and Pro commit b1d7aca included pipeline.provider.webhook_url; current files are redacted but history was not rewritten (no force-push).",
+      "smallest_action": "Owner rotates the Buildkite/GitHub webhook URL (or confirms acceptance of low-risk exposure) before merging to main or making repositories public-facing."
     }
   ],
   "audit": {
-    "status": "not_run",
-    "note": "Independent auditor review pending after candidate commit/push; see docs/acceptance/CANDIDATE-RECEIPT.md."
+    "status": "complete",
+    "runs": 1,
+    "summary": "Independent final audit completed 2026-12-28. Scores: SPEC 6/10, DESIGN 6/10, CORRECTNESS 7/10, QUALITY 5/10. Release-blocking findings: missing candidate receipt/committed Buildkite #5 evidence, coarse blueprint traceability, overstated evidence labels (chaos baseline, OBS 28/29, 3-vs-2 live tests), Buildkite webhook URL in raw committed JSON, Pro CI manual trigger not documented, non-canonical local main refs. All were addressed in this candidate receipt commit; remaining gaps are explicitly blocked or listed as non-blocking quality follow-ups.",
+    "receipt": "docs/acceptance/CANDIDATE-RECEIPT.md"
   },
-  "artifact_checksums": "docs/acceptance/evidence/SHA256SUMS.txt"
+  "artifact_checksums": "docs/acceptance/evidence/SHA256SUMS.txt",
+  "blueprint_traceability": {
+    "source_file": "habiff-cast-blueprint.html",
+    "available_in_workspace": false,
+    "note": "The original blueprint HTML was not present in the workspace or the public repository. Requirement rows map the owner completion directive clauses, README contracts, and prior chat receipts. P0-04 tracks this traceability gap."
+  }
 }

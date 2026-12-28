@@ -20,7 +20,7 @@ claim of native Windows, physical hardware, or production acceptance.
 | Public `main` tree | `773fb3e5a1eba52f82b377260cef22c5cab49241` |
 | Backup tag `backup/main-pre-obs-integration-20261227` | annotated tag -> commit `8c837df5db9232bc1b3e19a1128fc85d437d637e` |
 | Backup tag `backup/obs-branch-pre-integration-20261227` | annotated tag -> commit `a77e218d913ac5cb011c6dde15f36f5b98ccf13c` |
-| Continuation branch | `continuation/broadcast-acceptance-20261228` (created from `origin/main`, local; pushed in this batch) |
+| Continuation branch | `continuation/broadcast-acceptance-20261228` (pushed to `origin`; local `main` refs in both repos synced to `origin/main`; old public ref kept as `archive/local-main-pre-sync-20261228`) |
 | Toolchain | Rust 1.101.0 (`4fe83d837`, 2026-12-22), Cargo 1.101.0, Node v24.22.1, pnpm 10.28.0, PowerShell 7.4.6, FFmpeg 7.0.2 static |
 | Host used | Freebuff cloud Linux VM (2 vCPU, 3.9 GB RAM, rootless). Victor's PC was not used. |
 
@@ -78,12 +78,14 @@ unless noted.
 | --- | --- | --- |
 | `scripts/verify-all.ps1` | PASS (`VERIFY_ALL_OK`): license-check, cargo-test-workspace, pnpm-typecheck, pnpm-build, overlays-validate, overlays-build | `complete` |
 | Rust workspace tests | 223 passed, 0 failed, 1 ignored (spanning 34 targets; includes cast-obs 23, cast-server, desktop bridge tests) | `runtime_verified` / `fixture_verified` per row |
-| Live OBS 32.2.0 + obs-websocket 5.7.4 | 3/3 live tests passed: take1 rpc 57 ms, stinger preview swap 774 ms; take2 touch with missing SRT port mapped `:8890`, swap 736 ms; PANIC engage 18 ms, clear 10 ms; Replay Buffer saved mp4 1,108,333 bytes; missing-scene fail-closed OK | `runtime_verified` |
-| Live OBS 30.0.2 + obs-websocket 5.3.4 | 3/3 live tests passed: take1 rpc 60 ms, swap 757 ms; take2 swap 812 ms; PANIC engage 36 ms, clear 37 ms; Replay Buffer saved mkv 5,510,356 bytes | `runtime_verified` |
-| OBS offline (port 1) | 1 passed: `LIVE_OBS_OFFLINE_OK elapsed_take_ms=305` | `runtime_verified` |
-| Browser E2E (Playwright Chromium, real cast-server) | 21/21 checks PASS (`E2E_BROWSER_OK`): all 4 overlays, touch auth/PIN/touch-to-Program, lower third, PANIC, replay/SFX ACKs, escaping/XSS, malformed snapshots, empty/missing matches, idempotent updates, reconnect + state recovery after server restart, Director UI shortcuts/focus/responsive, OBS badge states (simulated, bridge, live, error), unauthorized/malformed touch WS | `runtime_verified` (synthetic local data; not OBS browser source) |
-| 30-minute chaos run | `OVERALL: READY`, quick=false: telemetry flood 1800 s, 4 matches, 93,400,329 updates, p50 0.03 ms, p99 0.093 ms, max 340.799 ms, RSS 10.3 MB; overtime FSM, OBS drill, cloud disconnect, replay sidecar gates PASS | `runtime_verified` (telemetry runtime; other gates mix local tests + mock/live OBS detection) |
+| Live OBS 32.2.0 + obs-websocket 5.7.4 | Test binary reported 3 passed: **2 live tests ran against OBS** (roundtrip + missing-scene fail-closed) and the offline test printed SKIP. Roundtrip metrics: take1 rpc 57 ms, stinger preview swap 774 ms; take2 touch with missing SRT port mapped `:8890`, swap 736 ms; PANIC engage 18 ms, clear 10 ms; Replay Buffer saved mp4 1,108,333 bytes | `runtime_verified` (OBS 30/32 only; OBS 28/29 not live-tested) |
+| Live OBS 30.0.2 + obs-websocket 5.3.4 | Test binary reported 3 passed: 2 live tests ran + 1 offline test skipped. take1 rpc 60 ms, swap 757 ms; take2 swap 812 ms; PANIC engage 36 ms, clear 37 ms; Replay Buffer saved mkv 5,510,356 bytes | `runtime_verified` (OBS 30/32 only; OBS 28/29 not live-tested) |
+| OBS offline (port 1, OBS stopped) | Separate run: 1 passed (`LIVE_OBS_OFFLINE_OK elapsed_take_ms=305`) | `runtime_verified` |
+| Browser E2E (Playwright Chromium, real cast-server) | 21/21 checks PASS (`E2E_BROWSER_OK`; reproduced by the auditor too): all 4 overlays, touch auth/PIN/touch-to-Program, lower third, PANIC, replay/SFX ACKs, escaping/XSS, malformed snapshots, empty/missing matches, idempotent updates, reconnect + state recovery after server restart, Director UI shortcuts/focus/responsive, OBS badge states (simulated, bridge, live, error), unauthorized/malformed touch WS. Fixture generator: `scripts/generate-ui-fixture.mjs` | `runtime_verified` (synthetic local data; not OBS browser source) |
+| 30-minute chaos run (baseline `a522f01`) | `OVERALL: READY`, quick=false: telemetry flood 1800 s, 4 matches, 93,400,329 updates, p50 0.03 ms, p99 0.093 ms, max 340.799 ms, RSS 10.3 MB; overtime FSM, OBS drill, cloud disconnect, replay sidecar gates PASS. **Run against baseline `a522f01` before candidate changes; not re-run at candidate head** (telemetry code unchanged) | `runtime_verified` (baseline receipt; other gates mix local tests + mock/live OBS detection) |
 | Pro candidate (`habiff-cast-pro`) | `VERIFY_PRO_OK`: pro-plugin 30 Rust tests (real FFmpeg 7.0.2, 28.24 s), theme-studio 26, billing-api 64, clip-pipeline 24, room-hub 31, workerd 5, wrangler dry-runs PASS | see Pro `PROJECT-STATUS.md` |
+| Public Buildkite CI on the candidate branch | **Build #5 passed** on `a4591df` (finished 2026-12-28T14:08:30Z): upload passed; Linux verify job `01a2bcef-10d1-4f80-906c-4ec5292bfabc` ended `VERIFY_ALL_OK`; Windows MSVC cross-check job `01a2bcef-10f4-4558-aea3-cef69d1ea180` ended `WINDOWS_CROSS_CHECK_OK` (compile/link only) | `complete` (current-branch receipt; Windows cross-check is not runtime proof) |
+| Pro Buildkite CI (existing `habiff-cast-pro` pipeline) | Build #1 on `9869e24` failed on missing `pnpm` (kept as evidence); step then fixed minimally. Build #2 **passed** on `9869e24` (job `01a2bcf0-efa9-4623-94a6-254118da0a1b`, agent `ln7govi4ijelo-1`) with public sibling cloned at `a4591df`: license check, typecheck, 145 Vitest tests. Triggered via Buildkite API; pushes do not auto-trigger this pipeline | `complete` for this lane; no duplicate pipeline; webhook settings unchanged |
 
 Live OBS evidence: `docs/acceptance/evidence/live-obs-32.2.0.log`,
 `live-obs-30.0.2.log`, `live-obs-offline.log`,
@@ -115,17 +117,21 @@ local channel only. No live stream was used.
 | Physical Stream Deck HID, MIDI controller, real audio output, Companion hardware, LAN/Tailscale touch devices, VDO.Ninja | `blocked` | No physical equipment or audio device in the cloud VM. Manual script: `docs/acceptance/MANUAL-DEVICE-ACCEPTANCE.md`. |
 | Real audible soundboard playback in Tauri | `blocked` | No audio device; CI uses simulated backend. No shipped `sfx/*.wav` files in repo. |
 | Signed installers / release artifacts | `blocked` | No signing credentials; no Windows packaging host. No signed or unsupported package is claimed. |
-| Provider-side Cloudflare/Stripe live checks | `blocked` (not run by design) | No production bindings or live payment credentials were used or changed. |
+| Provider-side Cloudflare/Stripe live checks and Pro release-workflow CI | `blocked` | No production bindings or live payment credentials were used or changed. Pro Buildkite lane passes license/typecheck/145 Vitest tests, but Rust/FFmpeg/workerd tests remain local and Pro GitHub Actions release workflow is still billing-locked (not rerun). |
 | Mid-operation OBS kill / cable-pull on live OBS | `fixture_verified` only | Mock transport and offline fail-closed cover it; a live mid-operation kill run was not executed. |
-| Independent final audit | see `CANDIDATE-RECEIPT.md` | Auditor runs after commit/push; findings handled there. |
+| Independent final audit | `complete` (one audit) | Scores: SPEC 6/10, DESIGN 6/10, CORRECTNESS 7/10, QUALITY 5/10. Release-blocking findings fixed in `docs/acceptance/CANDIDATE-RECEIPT.md`; non-blocking design/quality follow-ups listed there. |
+| Buildkite webhook URL exposure in earlier branch history | `blocked` (owner action) | Raw build JSON in commits `a4591df` (public) and `b1d7aca` (Pro) contained `pipeline.provider.webhook_url`. Current receipts are trimmed and clean, but history was not rewritten. Owner should rotate the webhook URL or accept the risk before merge/release. |
+| Original `habiff-cast-blueprint.html` | `blocked` (owner file) | File is not in the workspace or repo. Ledger rows map the owner directive clauses and README contracts; provide the file for exact one-to-one mapping. |
 
 ## 6. Release decision
 
 - **GO for owner review of the Linux-verified candidate** on branch
   `continuation/broadcast-acceptance-20261228`.
 - **NO-GO for release / merge to `main`** until: native Windows acceptance kit
-  runs on an authorized Windows runner/VM, physical device scripts run, and the
-  independent auditor has no unresolved release-blocking findings.
+  runs on an authorized Windows runner/VM, physical device scripts run,
+  live-provider checks are approved or waived, and the owner resolves the
+  webhook rotation item. The independent audit is complete and its
+  release-blocking findings are fixed in the receipt commit.
 - No merge, tag, release, or production deploy was done. Owner approval is
   required for those actions.
 
