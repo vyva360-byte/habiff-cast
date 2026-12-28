@@ -53,7 +53,7 @@ habiff-cast/
 │   └── overlays/                # Transparent 1080p/4K OBS browser sources (scorebug, ticker,
 │                                #   intermission desk, lower-third)
 ├── scripts/                     # PowerShell 7 preflight, verification and chaos QA harnesses
-└── .github/workflows/ci.yml     # License check, cargo test, pnpm typecheck/build, overlay smoke
+└── .buildkite/pipeline.yml      # Buildkite CI: hosted Linux verify + Windows MSVC cross-compile check
 ```
 
 ## Feature highlights
@@ -178,12 +178,20 @@ pwsh -File scripts/run-broadcast-chaos-qa.ps1           # full 30-minute flood
   `fixtures/README.md`; adjust the mapping there if your SOS build differs.
 - Playwright is optional for `scripts/smoke-overlays.mjs`: when not installed
   the script runs HTTP + WebSocket checks only.
-- On the Linux build VM the workspace tests, overlay HTTP+WebSocket smoke
-  check, full 30-minute chaos QA and browser Director UI build pass. The
-  Windows Tauri shell is compiled and tested on a dedicated Windows MSVC lane
-  and packaged as MSI + NSIS installers. Real OBS, Stream Deck HID/MIDI and
-  real audio output remain Windows-hardware acceptance items and are not
-  exercised by the automated suite.
+- CI runs on Buildkite hosted Ubuntu runners (`.buildkite/pipeline.yml`).
+  The Linux lane runs the license check, `cargo test --workspace`, pnpm
+  typecheck/build and overlay validate/build through `scripts/verify-all.ps1`.
+  The Windows lane cross-compiles the Tauri shell and its test binaries for
+  `x86_64-pc-windows-msvc` from Linux with `cargo-xwin` (Windows CRT/SDK
+  headers and `lld-link`), without executing the tests. Real OBS, Stream Deck
+  HID/MIDI and real audio output remain Windows-hardware acceptance items and
+  are not exercised by the automated suite.
+- Native Windows test execution and MSI + NSIS packaging need a Windows runner:
+  a self-hosted Buildkite agent on queue `windows-medium`, or Buildkite hosted
+  Windows queues (Trial, Pro or Enterprise plan). The native commands are
+  `pnpm install --frozen-lockfile`, `pnpm --filter habiff-cast-desktop build`,
+  `cargo check -p habiff-cast-desktop --target x86_64-pc-windows-msvc` and
+  `cargo test -p habiff-cast-desktop --target x86_64-pc-windows-msvc`.
 - In the Tauri shell the Director command core shares one `OverlayHub` with the
   local overlay + touch server (`127.0.0.1:4880`) and applies authenticated
   touch commands to the same state, so TAKE / Preview / Panic / goals update

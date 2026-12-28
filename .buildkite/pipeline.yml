@@ -1,0 +1,22 @@
+# Buildkite CI on hosted Linux runners for the public HABIFF CAST repository.
+# The default Buildkite plan provides small Linux hosted runners only; native
+# Windows hosted runners need a Trial, Pro or Enterprise plan. The Windows
+# Tauri shell is compile-checked for the MSVC target from Linux in the
+# windows-cross-check step.
+env:
+  CARGO_TERM_COLOR: always
+
+steps:
+  - key: linux-verify
+    label: ":linux: Public core verify (Ubuntu hosted)"
+    agents:
+      queue: linux-small
+    timeout_in_minutes: 90
+    command: bash .buildkite/linux-verify.sh
+
+  - key: windows-cross-check
+    label: ":windows: Windows Tauri shell MSVC compile check (cross-compile)"
+    agents:
+      queue: linux-small
+    timeout_in_minutes: 90
+    command: bash .buildkite/windows-cross-check.sh
