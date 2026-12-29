@@ -17,9 +17,9 @@ pub mod license;
 pub mod roster;
 pub mod types;
 
-pub use clock::{ClockPhase, ClockState, ClockStateMachine, ClockTransition};
 pub use db::{
-    CastDb, DbError, ProfileSnapshot, ReplayClipRecord, SoundboardPadRecord, VdoRoomRecord,
+    CastDb, DbError, LicenseTokenRecord, ProfileSnapshot, ReplayClipRecord, ReplayOutboxRecord, ReplayOutboxStatus,
+    ReplayOutboxStore, SoundboardPadRecord, VdoRoomRecord,
 };
 pub use events::{BroadcastEvent, BroadcastEventKind, EventBus};
 pub use heat::{compute_heat, heat_level, HeatLevel, RedZoneHeatScore};
@@ -45,7 +45,7 @@ pub struct CanonicalSchema {
     pub license_claims: license::LicenseClaims,
 }
 
-/// JSON Schema for the full canonical match contract.
+/// JSON Schema for the full canonical schema.
 pub fn canonical_schema_json() -> String {
     let schema = schemars::schema_for!(CanonicalSchema);
     serde_json::to_string_pretty(&schema).unwrap_or_else(|_| "{}".to_string())
@@ -72,6 +72,6 @@ mod schema_tests {
         let json = serde_json::to_string(&phase).unwrap();
         assert_eq!(json, "\"OVERTIME_COUNTUP\"");
         let back: ClockPhase = serde_json::from_str(&json).unwrap();
-        assert_eq!(back, phase);
+        assert_eq!(phase, back);
     }
 }
