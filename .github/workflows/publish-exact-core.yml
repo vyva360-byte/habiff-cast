@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Rebuild and verify exact commit from byte-checked payload
+      - name: Rebuild exact commit from canonical blobs
         env:
           GIT_AUTHOR_NAME: Cast Core Verification
           GIT_AUTHOR_EMAIL: cast-core-verify@local.invalid
@@ -23,10 +23,16 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse origin/main)" = "a522f01fcda56ebeae86abe15e29a6baf0baadf7"
-          test "$(git hash-object .ci/replay-payload/db.rs)" = "c135b8f48cdda3b08cca8da8326aa47220d9be01"
-          test "$(git hash-object .ci/replay-payload/lib.rs)" = "267c12226471877509f1b1e092e3aeeaa4a54531"
-          test "$(stat -c %s .ci/replay-payload/db.rs)" = "43850"
-          test "$(stat -c %s .ci/replay-payload/lib.rs)" = "2761"
+          git fetch --no-tags origin feat/replay-outbox
+          test "$(git rev-parse FETCH_HEAD)" = "c57d07ecd0915bea3b2d78eb71f5ebddf52bd8cf"
+          test "$(git cat-file -t c135b8f48cdda3b08cca8da8326aa47220d9be01)" = "blob"
+          test "$(git cat-file -t 267c12226471877509f1b1e092e3aeeaa4a54531)" = "blob"
+          git cat-file blob c135b8f48cdda3b08cca8da8326aa47220d9be01 > /tmp/replay-db.rs
+          git cat-file blob 267c12226471877509f1b1e092e3aeeaa4a54531 > /tmp/replay-lib.rs
+          test "$(git hash-object /tmp/replay-db.rs)" = "c135b8f48cdda3b08cca8da8326aa47220d9be01"
+          test "$(git hash-object /tmp/replay-lib.rs)" = "267c12226471877509f1b1e092e3aeeaa4a54531"
+          test "$(stat -c %s /tmp/replay-db.rs)" = "43850"
+          test "$(stat -c %s /tmp/replay-lib.rs)" = "2761"
           rm -f /tmp/exact-index
           export GIT_INDEX_FILE=/tmp/exact-index
           git read-tree a522f01fcda56ebeae86abe15e29a6baf0baadf7
@@ -38,4 +44,9 @@ jobs:
           commit=$(git commit-tree "$tree" -p a522f01fcda56ebeae86abe15e29a6baf0baadf7 < /tmp/exact-message)
           test "$commit" = "ab6747e0b1f8cdc2e5a1364858fc3f218d20ce4d"
           echo "Verified exact commit $commit tree $tree"
+          existing=$(git ls-remote origin refs/heads/integration/replay-outbox-exact-ab6747e-20261230 | awk '{print $1}')
+          if [ -n "$existing" ] && [ "$existing" != "$commit" ]; then
+            echo "Refusing to overwrite existing ref at $existing" >&2
+            exit 1
+          fi
           git push origin "$commit:refs/heads/integration/replay-outbox-exact-ab6747e-20261230"
