@@ -1,0 +1,41 @@
+name: publish-exact-core
+on:
+  push:
+    branches: [integration/replay-outbox-byte-publisher-20261230]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild and verify exact commit from byte-checked payload
+        env:
+          GIT_AUTHOR_NAME: Cast Core Verification
+          GIT_AUTHOR_EMAIL: cast-core-verify@local.invalid
+          GIT_AUTHOR_DATE: '1798561027 -0600'
+          GIT_COMMITTER_NAME: Cast Core Verification
+          GIT_COMMITTER_EMAIL: cast-core-verify@local.invalid
+          GIT_COMMITTER_DATE: '1798561027 -0600'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/main)" = "a522f01fcda56ebeae86abe15e29a6baf0baadf7"
+          test "$(git hash-object .ci/replay-payload/db.rs)" = "c135b8f48cdda3b08cca8da8326aa47220d9be01"
+          test "$(git hash-object .ci/replay-payload/lib.rs)" = "267c12226471877509f1b1e092e3aeeaa4a54531"
+          test "$(stat -c %s .ci/replay-payload/db.rs)" = "43850"
+          test "$(stat -c %s .ci/replay-payload/lib.rs)" = "2761"
+          rm -f /tmp/exact-index
+          export GIT_INDEX_FILE=/tmp/exact-index
+          git read-tree a522f01fcda56ebeae86abe15e29a6baf0baadf7
+          git update-index --cacheinfo 100644,c135b8f48cdda3b08cca8da8326aa47220d9be01,crates/cast-schema/src/db.rs
+          git update-index --cacheinfo 100644,267c12226471877509f1b1e092e3aeeaa4a54531,crates/cast-schema/src/lib.rs
+          tree=$(git write-tree)
+          test "$tree" = "f1a03076778c9112fb457191677f32e19e39b5bd"
+          printf '%s\n\n%s\n' 'feat(schema): add replay outbox contract' 'Apply only crates/cast-schema/src/db.rs and lib.rs from c57d07ecd0915bea3b2d78eb71f5ebddf52bd8cf onto a522f01fcda56ebeae86abe15e29a6baf0baadf7 for matched Cast Pro integration.' > /tmp/exact-message
+          commit=$(git commit-tree "$tree" -p a522f01fcda56ebeae86abe15e29a6baf0baadf7 < /tmp/exact-message)
+          test "$commit" = "ab6747e0b1f8cdc2e5a1364858fc3f218d20ce4d"
+          echo "Verified exact commit $commit tree $tree"
+          git push origin "$commit:refs/heads/integration/replay-outbox-exact-ab6747e-20261230"
