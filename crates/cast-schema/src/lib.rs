@@ -76,4 +76,3 @@ mod schema_tests {
         assert_eq!(back, phase);
     }
 }
-
